@@ -11,7 +11,7 @@ export function rate(c,q,now=Date.now()){
   if(c.st==='learn'){
     if(q===0){c.step=0;c.due=now+STEPS[0]*MIN}
     else if(q===1){c.due=now+6*MIN}
-    else if(q===2&&c.step<STEPS.length-1){c.step++;c.due=now+STEPS[c.step]*MIN}
+    else if(c.step<STEPS.length-1){c.step++;c.due=now+(q===3?2:STEPS[c.step])*MIN} // auch „Leicht“ überspringt die zweite Richtung nicht
     else{c.st='rev';c.iv=q===3?Math.max(4,c.iv):Math.max(1,c.iv);c.due=plusDays(now,c.iv)}
     return c;
   }

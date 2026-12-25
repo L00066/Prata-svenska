@@ -1,6 +1,6 @@
 # Schwedisch lernen
 
-Eine Web-App zum Schwedischlernen für das iPad: Wortnetz mit Synonymen, Antonymen und Beispielsätzen, Wiederholung im richtigen Abstand, Sätze schreiben und ein tägliches Gespräch mit dem Roboter Pelle. Läuft ohne Server und ohne Konto, nach dem ersten Öffnen auch ohne Internet.
+Eine Web-App zum Schwedischlernen für das iPad: Wortnetz mit Synonymen, Antonymen, Beispielsätzen und Bildern, Wiederholung im richtigen Abstand in beide Richtungen, Schreiben mit dem Apple Pencil, Hörstücke, Lesetexte und ein tägliches Gespräch mit dem Roboter Pelle. Läuft ohne Server und ohne Konto, nach dem ersten Öffnen auch ohne Internet.
 
 ## Auf GitHub veröffentlichen
 
@@ -17,22 +17,49 @@ Die Adresse in Safari öffnen, **Teilen**, **Zum Home-Bildschirm**. Von dort sta
 
 Unter **Mehr** einen eigenen API-Schlüssel aus der [Claude Console](https://platform.claude.com/) eintragen und die KI einschalten. Der Schlüssel bleibt auf dem Gerät. **Nie einen Schlüssel in eine Datei dieses Repositorys schreiben**, denn sie ist öffentlich. Am sichersten ist ein eigener Schlüssel nur für diese App und ein kleines Guthaben ohne automatisches Aufladen.
 
+## Fortschritt sichern
+
+Unter **Mehr** lässt sich jederzeit eine Sicherungsdatei speichern und wieder laden. API-Schlüssel sind darin nie enthalten.
+
+Freiwillig geht es auch automatisch. Dafür braucht es ein **zweites, privates** Repository und unter github.com **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens** einen Zugriffsschlüssel, der nur für dieses eine Repository gilt (*Only select repositories*) und bei *Contents* das Recht *Read and write* hat. Beides in der App unter **Mehr** bei der Sicherung eintragen. Der Schlüssel bleibt auf dem Gerät und gehört nie in dieses öffentliche Repository.
+
 ## Neue Fassung einspielen
 
-Im Repository **Add file**, **Upload files** und die geänderten Dateien hochladen. Gleichnamige Dateien werden ersetzt. Der Lernstand auf dem iPad bleibt erhalten.
+1. In der App unter **Mehr** zur Sicherheit eine Sicherung speichern.
+2. Im Repository der App **Add file**, **Upload files** antippen und alle Dateien aus dem entpackten Ordner auswählen. Gleichnamige Dateien werden ersetzt, gelöscht werden muss nichts.
+3. Warten, bis alle Dateien geladen sind, dann **Commit changes**.
+4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Etwa eine Minute online bleiben, bis die Aufnahmen für den Offline-Betrieb geladen sind.
+
+## Eigene Anpassungen am Wortschatz
+
+Eigene Wörter gibt man am einfachsten in der App ein: **Wörter**, **Eigenes Wort**. Sie liegen auf dem iPad und in den Sicherungen, nicht in diesem Repository.
 
 ## Dateien
 
 | Datei | Inhalt |
 |---|---|
 | `index.html`, `app.css`, `app.js` | Oberfläche und Ablauf |
+| `texte.js` | Hören und Lesen |
+| `pen.js` | Schreibblatt für den Apple Pencil |
+| `bild.js`, `images.json` | Bilder zu den Wörtern |
 | `lang.js` | Prüfung schwedischer Sätze ohne KI |
 | `srs.js` | Wiederholungsabstände nach dem SM-2-Prinzip |
+| `cloud.js` | Freiwillige Sicherung in ein privates Repository |
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
-| `words.json`, `dialogs.json` | Wortschatz und Gespräche |
-| `audio-1.bin` bis `audio-3.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
+| `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
+| `audio-1.bin` bis `audio-5.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline-Betrieb und Home-Bildschirm |
 
 ## Quellen
 
-Die Aufnahmen wurden mit der Computerstimme [Supertonic 3](https://github.com/supertone-inc/supertonic) erzeugt. Wortschatz, Beispielsätze und Einteilung in A1 und A2 wurden für diese App geschrieben, sie sind keine amtliche Liste. Die Lautschrift wurde, soweit vorhanden, mit [WikiPron](https://github.com/CUNY-CL/wikipron)-Daten aus dem Wiktionary abgeglichen. Das Anthropic SDK steht unter der MIT-Lizenz.
+Die Aufnahmen wurden mit der Computerstimme [Supertonic 3](https://github.com/supertone-inc/supertonic) erzeugt. Wortschatz, Beispielsätze, Hörstücke, Lesetexte und Einteilung in A1 und A2 wurden für diese App geschrieben, sie sind keine amtliche Liste. Die Lautschrift wurde, soweit vorhanden, mit [WikiPron](https://github.com/CUNY-CL/wikipron)-Daten aus dem Wiktionary abgeglichen. Das Anthropic SDK steht unter der MIT-Lizenz.
+
+Die Bilder stammen aus [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) von Microsoft, die Zeichnungen zu Präpositionen, Flaggen, Zahlen und Wochentagen wurden für diese App gemacht. Lizenz der Fluent Emoji:
+
+> MIT License. Copyright (c) Microsoft Corporation.
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

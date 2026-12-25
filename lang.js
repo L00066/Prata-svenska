@@ -28,12 +28,12 @@ export function dist(a,b){
     pp=p;p=c}
   return p[b.length];
 }
-let KNOWN=new Set,GEN=new Map,VERB=new Map,FINITE=new Set,PRES=new Map,FORMS=new Map;
+let KNOWN=new Set,GEN=new Map,VERB=new Map,ADJ=new Set,FINITE=new Set,PRES=new Map,FORMS=new Map;
 export function formsOf(w){
   const f=w.f?w.f.split(',').map(x=>x.trim().replace(/^(en|ett) /,'')).filter(x=>x&&x!=='–'&&x[0]!=='('):[];
   const o=new Set([w.sv.toLowerCase(),...f.map(x=>x.toLowerCase())]);
   if(w.pos==='n'&&f.length>=3){const p=f[2];o.add(/r$/.test(p)?p+'na':/n$/.test(p)?p+'a':p+(p.endsWith('e')?'n':'en'))}
-  if(w.pos==='v'){const i=w.sv.split(' ')[0];if(/a$/.test(i)&&!w.sv.includes(' ')){o.add(i.slice(0,-1))}}
+  if(w.pos==='v'){const i=w.sv.split(' ')[0];if(/a$/.test(i)&&!w.sv.includes(' ')){o.add(i.slice(0,-1).replace(/([mn])\1$/,'$1'))}}
   return [...o];
 }
 export function initLang(words,sentences){
@@ -42,6 +42,7 @@ export function initLang(words,sentences){
     const F=formsOf(w);FORMS.set(w.id,F);
     for(const f of F)for(const t of norm(f).split(' '))KNOWN.add(t);
     if(w.pos==='n'){const m=w.f.match(/^(en|ett) (\S+?),/);if(m)GEN.set(m[2].toLowerCase(),m[1])}
+    if(w.pos==='a')for(const f of F)ADJ.add(f);
     if(w.pos==='v'){
       const [pres,past]=w.f.split(',').map(x=>x.trim().split(' ')[0]),inf=w.sv.split(' ')[0];
       FINITE.add(pres);FINITE.add(past);
@@ -87,8 +88,9 @@ export function check(text){
       // Artikel und Possessiv
       if(['en','ett','min','mitt','din','ditt'].includes(a)){
         let n=null,mid='';
-        if(GEN.has(b))n=b;else if(b&&GEN.has(c)&&!FINITE.has(b)&&!PRON.includes(b)&&!['och','på','i','med','av','till','om','eller'].includes(b)){n=c;mid=b+' '}
-        if(n&&!(a==='en'&&t[i-1]==='mer')){
+        if(GEN.has(b))n=b;else if(ADJ.has(b)&&GEN.has(c)){n=c;mid=b+' '}
+        if(n&&!(a==='en'&&(t[i-1]==='mer'||['kaffe','te','öl','vin'].includes(n)))) // „en kaffe“: eine Bestellung
+        {
           const ett=GEN.get(n)==='ett',fix={en:'ett',ett:'en',min:'mitt',mitt:'min',din:'ditt',ditt:'din'}[a];
           if(/tt$/.test(a)!==ett)add(`${a} ${mid}${n}`,`${fix} ${mid?'… ':''}${n}`,`„${n}“ ist ein ${ett?'ett':'en'}-Wort.`);
         }
