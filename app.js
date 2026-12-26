@@ -1,21 +1,22 @@
-import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=91501180';
-import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=91501180';
-import {setImages,pic} from './bild.js?v=91501180';
-import {penHtml,bindPen} from './pen.js?v=91501180';
-import {texte} from './texte.js?v=91501180';
-import {FELDER} from './felder.js?v=91501180';
-import {einstufung} from './einstufung.js?v=91501180';
-import {grammatik} from './grammatik.js?v=91501180';
-import {fehler} from './fehler.js?v=91501180';
-import {jubel,nej,da} from './wichtel.js?v=91501180';
-import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=91501180';
+import {uebungen} from './uebungen.js?v=6524cb7a';
+import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=6524cb7a';
+import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=6524cb7a';
+import {setImages,pic} from './bild.js?v=6524cb7a';
+import {penHtml,bindPen} from './pen.js?v=6524cb7a';
+import {texte} from './texte.js?v=6524cb7a';
+import {FELDER} from './felder.js?v=6524cb7a';
+import {einstufung} from './einstufung.js?v=6524cb7a';
+import {grammatik} from './grammatik.js?v=6524cb7a';
+import {fehler} from './fehler.js?v=6524cb7a';
+import {jubel,nej,da} from './wichtel.js?v=6524cb7a';
+import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=6524cb7a';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=$('#main'),nav=$('#nav');
-const KEY='svenska-v1',VERSION='3.9',BUILD=new URL(import.meta.url).searchParams.get('v');
-const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false,voice:false,dikt:false,azKey:'',azRegion:'westeurope',tomte:'ton',kurz:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},gr:{},fh:{},tk:{},test:{}};
-let FH,HT={},S=load(),W=[],BY={},D,A,LINE={},T,GR,E;
+const KEY='svenska-v1',VERSION='3.11',BUILD=new URL(import.meta.url).searchParams.get('v');
+const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false,voice:false,dikt:false,azKey:'',azRegion:'westeurope',tomte:'ton',kurz:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},gr:{},fh:{},tk:{},ue:{},test:{}};
+let FH,HT={},S=load(),W=[],BY={},D,A,LINE={},T,GR,E,UE,U;
 
 function merge(o){return{...structuredClone(DEF),...o,set:{...DEF.set,...(o.set||{})}}}
 function load(){try{return merge(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{return structuredClone(DEF)}}
@@ -44,7 +45,7 @@ const clip=async k=>{const a=find(k),b=await pack(a[0]);return new Blob([b.slice
 // Abbrechen nur, wenn wirklich etwas läuft: Sonst verschluckt das iPad den nächsten Satz.
 function stop(){++playNo;player.pause();const s=window.speechSynthesis;if(s&&(s.speaking||s.pending))s.cancel()}
 async function play(k,quiet){
-  if(!k)return;if(k.startsWith('de:'))return void speak(k.slice(3),'de');const a=find(k);if(!a){const t=spoken(k),l=t&&aufn(t);if(l)return reihe(l,quiet);if(t&&!await speak(t)){const e=ERSATZ[k];if(find(e))return play(e,quiet);stumm(quiet)}return}
+  if(!k)return;if(k.startsWith('de:'))return void speak(k.slice(3),'de');const a=find(k);if(!a){const t=spoken(k),l=t&&aufn(t);if(l)return reihe(l,quiet);if(t&&!await speak(t)){const e=ERSATZ[k];if(e&&find(e))return play(e,quiet);stumm(quiet)}return}
   stop();sitzung();const no=playNo;
   try{const b=await clip(k);if(no!==playNo)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);player.src=url;await player.play();
   }catch(e){if(!quiet&&e?.name!=='AbortError')toast('Die Aufnahme konnte nicht abgespielt werden.')}
@@ -95,6 +96,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();else
 /* ---------- Bilder ---------- */
 const I={
  home:'<path d="M4 11.5 12 5l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/>',book:'<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.500V5c-3-.4-6 0-8 1.500zM12 6.500V19"/>',
+ ueben:'<path d="M3 12h2M19 12h2M8 12h8"/><rect x="5" y="7" width="3" height="10" rx="1"/><rect x="16" y="7" width="3" height="10" rx="1"/>',
  heft:'<path d="M6 4h11a1 1 0 0 1 1 1v15H7.5A1.5 1.5 0 0 1 6 18.500z"/><path d="M10 9.500l4 4M14 9.500l-4 4"/>',
  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/>',
  talk:'<path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M8.5 9h7M8.5 12h4"/>',more:'<path d="M5 19V11M12 19V5M19 19v-6"/>',
@@ -160,8 +162,13 @@ let ORDER=[];const EARLY={'Begrüßen und Höflichkeit':.3,'Personen und Familie
 function makeOrder(){const g={};for(const w of W)(g[w.lv+w.th]??=[]).push(w);const k=new Map;for(const l of Object.values(g))l.forEach((w,i)=>k.set(w,(w.own?-1:LV.indexOf(w.lv))*10+(i+.5)/l.length*(EARLY[w.th]||1)));ORDER=[...W].sort((a,b)=>k.get(a)-k.get(b))}
 
 /* ---------- Heute ---------- */
-const TABS=[['heute','Heute','home'],['lexikon','Wörter','book'],['grammatik','Grammatik','gram'],['prata','Gespräch','talk'],['hoeren','Hören','ear'],['lesen','Lesen','read'],['mehr','Mehr','more']];
+const TABS=[['heute','Heute','home'],['lexikon','Wörter','book'],['grammatik','Grammatik','gram'],['prata','Gespräch','talk'],['hoeren','Hören','ear'],['lesen','Lesen','read'],['ueben','Üben','ueben'],['mehr','Mehr','more']];
 function drawNav(a){nav.innerHTML=TABS.map(([h,t,i])=>`<a href="#${h}" ${h===a?'aria-current="page"':''}>${ic(i)}${t}</a>`).join('')}
+// Schlanke Fortschrittsbalken: kräftig ist gelernt, gelb ist begonnen. Schon ein Anfang bleibt sichtbar.
+function fort(...k){
+  const z={w(){const r=W.filter(w=>ticked(w)||cardOf(w)?.st==='rev').length;return['Vokabeln','#lexikon',r,W.filter(w=>!ticked(w)&&cardOf(w)?.st==='learn').length,W.length]},
+    g(){const r=G.filter(g=>GR.good(S.gram[g.id])).length;return['Grammatik','#grammatik',r,G.filter(g=>S.gram[g.id]).length-r,G.length]}},br=(n,a)=>n?`max(4px,${n/a*100}%)`:'0';
+  return`<div class="fos">${k.map(i=>{const[t,h,r,b,a]=z[i]();return`<a class="fo" href="${h}"><b>${t}</b><span class="bar" role="img" aria-label="${r} von ${a} geschafft, ${b} begonnen"><i style="width:${br(r,a)}"></i><i style="width:${br(b,a)}"></i></span><span class="mut">${r.toLocaleString('de-DE')} von ${a.toLocaleString('de-DE')}</span></a>`}).join('')}</div>`}
 function home(){
   drawNav('heute');const t=today(),kz=kurz(),s=status(),d0=due().length+waiting().filter(w=>cardOf(w).due>Date.now()).length,d=kz?Math.min(d0,Math.max(waiting().length,KR-t.r)):d0,fd=kz&&FH.due().length&&!s.sent,n=leftNew(),st=streak(),all=s.cards&&s.sent&&s.talk;
   const first=!learned().length;
@@ -169,16 +176,17 @@ function home(){
   const go=!s.cards?['#lernen',first?'Los geht’s':'Weiterlernen']:!s.sent?[fd?'#fehler':'#skriv','Sätze schreiben']:!s.talk?['#prata','Mit Pelle reden']:kz?['#lexikon','Wörter ansehen']:!t.g?['#grammatik','Zur Grammatik']:!t.h?['#hoeren','Audio des Tages hören']:['#lexikon','Wörter ansehen'];
   const step=(done,i,h,p,a,b)=>`<li class="${done?'done':''}"><span class="dot">${ic(done?'ok':i)}</span><div><h3>${h}</h3><p>${p}</p></div><a class="btn line" href="${a}">${b}</a></li>`;
   main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>${all?'Bra jobbat!':new Date().getHours()<11?'God morgon!':new Date().getHours()<18?'Hej!':'God kväll!'}</h1><p>${line}</p>${st?`<span class="streak">${st} ${st===1?'Tag':'Tage'} in Folge</span>`:''}<a class="btn sun" href="${go[0]}">${go[1]}</a></div>${scene}</div></div>
-  <div class="wrap">${E.offer()}${first?'':`<div class="row umf" role="group" aria-label="Umfang für heute"><button class="btn line sm" data-kz="0" aria-pressed="${!kz}">Ganzer Tag</button><button class="btn line sm" data-kz="1" aria-pressed="${kz}">Kurzer Tag, 10 Minuten</button></div>`}<ul class="steps">
+  <div class="wrap">${fort("w","g")}${E.offer()}${first?'':`<div class="row umf" role="group" aria-label="Umfang für heute"><button class="btn line sm" data-kz="0" aria-pressed="${!kz}">Ganzer Tag</button><button class="btn line sm" data-kz="1" aria-pressed="${kz}">Kurzer Tag, 10 Minuten</button></div>`}<ul class="steps">
   ${step(s.cards,'card','Wörter lernen und wiederholen',s.cards?`Heute ${t.n} neu, ${t.r} Antworten`:[d?`${d} zu wiederholen`:'',n?`${n} neue Wörter`:''].filter(Boolean).join(', '),'#lernen',s.cards?'Mehr üben':'Lernen')}
   ${step(s.sent,'pen','Ganze Sätze schreiben',first?'Kommt nach den ersten Wörtern':`${Math.min(sentN(),sentGoal())} von ${sentGoal()} Sätzen${fd?', aus deinem Fehlerheft':''}`,fd?'#fehler':'#skriv','Schreiben')}
   ${step(s.talk,'talk','Gespräch mit Pelle',t.talk?`${t.talk} heute geführt`:kz?'Drei Antworten genügen':'Jeden Tag ein Gespräch','#prata','Reden')}
   </ul>${kz?`<p class="mut">Das Dringendste kommt zuerst, der Rest wartet bis morgen. Der Tag zählt voll für deine Serie.</p>`:''}<ul class="steps">${step(FH.open().length&&!FH.due().length,'heft','Fehlerheft',FH.due().length?`${FH.due().length} ${FH.due().length===1?'Eintrag wartet':'Einträge warten'} auf dich`:FH.open().length?'Heute ist nichts fällig':'Hier sammelt die App deine Fehler, damit du sie gezielt übst','#fehler',FH.due().length?'Üben':'Ansehen')}</ul><section class="sec">${kz?'<details class="cl"><summary>Falls du doch noch Zeit hast</summary>':'<h2>Außerdem jeden Tag</h2>'}<ul class="steps">
-  ${step(t.g,'gram','Kleine Grammatiklektion',`${esc(GR.daily().t)}, ${GR.daily().lv}`,'#grammatik',t.g?'Mehr üben':'Beginnen')}
+  ${step(t.g,'gram','Kleine Grammatiklektion',`${GR.nr(GR.daily().id)}. ${esc(GR.daily().t)}, ${GR.daily().lv}`,'#grammatik',t.g?'Mehr üben':'Beginnen')}
   ${step(t.h,'ear','Audio des Tages',`<span lang="sv">${esc(T.dayAudio().t)}</span>, ${esc(T.dayAudio().kind)}`,'#hoeren',t.h?'Mehr hören':'Anhören')}
   ${step(t.l,'read','Ein Text zum Lesen',`<span lang="sv">${esc(T.dayText().t)}</span>, ${T.dayText().lv}`,'#lesen',t.l?'Mehr lesen':'Lesen')}
+  ${step(false,'ueben','Freiwillig üben','Vergangenheit, Gegenteile, Texte übersetzen und mehr','#ueben','Aussuchen')}
   </ul>${kz?'</details>':''}</section><section class="sec"><h2>Dein Wortschatz</h2>${[...LV,...W.some(w=>w.own)?['Eigene']:[]].map(l=>{const a=W.filter(w=>w.lv===l),r=a.filter(w=>ticked(w)||cardOf(w)?.st==='rev').length,le=a.filter(w=>!ticked(w)&&cardOf(w)?.st==='learn').length;
-   return`<div class="lv"><div class="row" style="justify-content:space-between"><b>${l}</b><span class="mut">${r+le} von ${a.length} Wörtern gelernt oder begonnen</span></div><div class="bar"><i style="width:${r/a.length*100}%"></i><i style="width:${le/a.length*100}%"></i></div></div>`}).join('')}
+   return`<div class="lv"><div class="row" style="justify-content:space-between"><b>${l}</b><span class="mut">${r+le} von ${a.length} Wörtern gelernt oder begonnen, ${proz(r,a.length)} gelernt</span></div><div class="bar"><i style="width:${r/a.length*100}%"></i><i style="width:${le/a.length*100}%"></i></div></div>`}).join('')}
    <p class="mut">Zuerst kommen deine eigenen Wörter und alle aus ${LV[rank(S.set.level)]}, danach die nächsten Niveaus.</p></section></div>`;
   $$('[data-kz]').forEach(b=>b.onclick=()=>{today().kurz=+b.dataset.kz;ses=null;markDay();const y=scrollY;home();scrollTo(0,y)});
   $('#e-x')?.addEventListener('click',()=>{S.test.x=Date.now();save();home();toast('Den Test findest du weiter unter „Mehr“.')});
@@ -327,7 +335,7 @@ function talkHome(sub){
   drawNav('prata');if(talk&&!talk.over)return drawTalk();const p=sub&&D.list.find(d=>d.id===decodeURIComponent(sub));if(p)return prep(p);const t=dayTopic(),in1=new Set(D.orte.flatMap(o=>o[1]));
   const karte=d=>{const f=fit(d),k=S.tk[d.id];return`<button data-topic="${esc(d.id)}"><b>${esc(d.t)}</b><span class="mut">${esc(d.d)}</span><span class="tm"><span class="chip">${d.lv}</span>${k?`<span class="chip hi">${d.z&&k.z!=null?`${k.z} von ${d.z.length} Zielen`:'Geführt'}</span>`:''}</span>${fitHtml(d,f)}</button>`};
   main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>Prata med Pelle</h1><p>${today().talk?'Das heutige Gespräch ist geschafft. Du kannst gern weiterreden.':`Heute: ${esc(t.t)}. ${esc(t.d)}${kurz()?' Drei Antworten genügen heute.':''}`}</p>${fitHtml(t)}<button class="btn sun" data-topic="${esc(t.id)}">${t.p?'Situation ansehen':'Gespräch beginnen'}</button></div><svg viewBox="-60 -8 240 164" aria-hidden="true">${pelle(1)}</svg></div></div>
-  <div class="wrap"><div class="row" role="group" aria-label="Art des Gesprächs" style="margin-bottom:14px"><button class="btn line" data-mode="" aria-pressed="${!S.set.voice}">${ic('pen')}Schreiben</button><button class="btn line" data-mode="1" aria-pressed="${S.set.voice}">${ic('mic')}Sprechen</button></div>${S.set.voice?`<p class="note" style="margin-bottom:14px">Du sprichst Schwedisch, Pelle verbessert dich und antwortet laut. ${aiOn()?'':'Am besten geht das mit eingeschalteter KI (unter Mehr). Ohne sie findet Pelle nur typische Anfängerfehler. '}${S.set.azKey?'Deine Aufnahme geht zum Erkennen und Bewerten an Microsoft Azure.':'Die Spracherkennung kommt vom iPad und braucht meist Internet, Apple kann die Aufnahme dafür an eigene Server schicken. Deine Aussprache prüft Pelle, wenn du das unter Mehr einrichtest.'}</p>`:''}${aiOn()?`<p class="note" style="margin-bottom:22px">${aiLeft()?`Pelle antwortet mit KI. Heute noch ${aiLeft()} von ${S.set.limit} Nachrichten, danach geht es mit den vorbereiteten Gesprächen weiter. ${laut()?'Seine Antworten liest dir das iPad mit seiner eigenen Stimme vor. Bleibt es still, hilft „Ton prüfen“ unter Mehr.':VOICEHELP}`:'Das KI-Limit für heute ist erreicht. Die vorbereiteten Gespräche gehen weiter.'}</p>`:''}<h2 style="margin-top:26px">Alltagssituationen</h2><p class="mut" style="margin:6px 0 4px">Du bekommst Ziele und passende Sätze, danach spielst du die Situation mit Pelle durch.</p>${D.orte.map(([o,l])=>`<h2 class="gh" style="margin:22px 0 12px">${esc(o)}</h2><div class="topics">${l.map(i=>karte(D.list.find(d=>d.id===i))).join('')}</div>`).join('')}<h2 style="margin-top:40px">Erzählen und Meinung sagen</h2><p class="mut" style="margin:6px 0 14px">Freiere Gespräche über dich und die Welt.</p><div class="topics">${D.list.filter(d=>!in1.has(d.id)).map(karte).join('')}</div><p class="mut" style="margin-top:22px">Der Balken zeigt, wie viele Wörter eines Gesprächs du schon gelernt oder abgehakt hast.</p></div>`;
+  <div class="wrap"><div class="row" role="group" aria-label="Art des Gesprächs" style="margin-bottom:14px"><button class="btn line" data-mode="" aria-pressed="${!S.set.voice}">${ic('pen')}Schreiben</button><button class="btn line" data-mode="1" aria-pressed="${S.set.voice}">${ic('mic')}Sprechen</button></div>${S.set.voice?`<p class="note" style="margin-bottom:14px">Du sprichst Schwedisch, Pelle antwortet laut. Seine Verbesserungen stehen zum Lesen da. ${aiOn()?'':'Am besten geht das mit eingeschalteter KI (unter Mehr). Ohne sie findet Pelle nur typische Anfängerfehler. '}${S.set.azKey?'Deine Aufnahme geht zum Erkennen und Bewerten an Microsoft Azure.':'Die Spracherkennung kommt vom iPad und braucht meist Internet, Apple kann die Aufnahme dafür an eigene Server schicken. Deine Aussprache prüft Pelle, wenn du das unter Mehr einrichtest.'}</p>`:''}${aiOn()?`<p class="note" style="margin-bottom:22px">${aiLeft()?`Pelle antwortet mit KI. Heute noch ${aiLeft()} von ${S.set.limit} Nachrichten, danach geht es mit den vorbereiteten Gesprächen weiter. ${laut()?'Seine Antworten liest dir das iPad mit seiner eigenen Stimme vor. Bleibt es still, hilft „Ton prüfen“ unter Mehr.':VOICEHELP}`:'Das KI-Limit für heute ist erreicht. Die vorbereiteten Gespräche gehen weiter.'}</p>`:''}<h2 style="margin-top:26px">Alltagssituationen</h2><p class="mut" style="margin:6px 0 4px">Du bekommst Ziele und passende Sätze, danach spielst du die Situation mit Pelle durch.</p>${D.orte.map(([o,l])=>`<h2 class="gh" style="margin:22px 0 12px">${esc(o)}</h2><div class="topics">${l.map(i=>karte(D.list.find(d=>d.id===i))).join('')}</div>`).join('')}<h2 style="margin-top:40px">Erzählen und Meinung sagen</h2><p class="mut" style="margin:6px 0 14px">Freiere Gespräche über dich und die Welt.</p><div class="topics">${D.list.filter(d=>!in1.has(d.id)).map(karte).join('')}</div><p class="mut" style="margin-top:22px">Der Balken zeigt, wie viele Wörter eines Gesprächs du schon gelernt oder abgehakt hast.</p></div>`;
   $$('[data-topic]').forEach(b=>b.onclick=()=>{const d=D.list.find(x=>x.id===b.dataset.topic);if(d.p)location.hash='#prata/'+encodeURIComponent(d.id);else startTalk(d.id)});
   $$('[data-mode]').forEach(b=>b.onclick=()=>{S.set.voice=!!b.dataset.mode;save();talkHome()});
 }
@@ -366,7 +374,7 @@ function modelNow(){if(talk.phase==='topic')return talk.d.turns[talk.i]?.m;const
 function drawTalk(auto=true){
   const T=talk;
   main.innerHTML=`<div class="wrap" style="padding-bottom:0;max-width:820px"><div class="top"><button class="ic" id="quit" aria-label="Gespräch beenden">${ic('x')}</button><h2>${esc(T.d.t)}</h2>${T.ai?'<span class="chip">KI</span>':''}${T.over?'':`<button class="btn line sm" id="vm" style="margin-left:auto">${T.voice?ic('pen')+'Schreiben':ic('mic')+'Sprechen'}</button>`}</div>
-  <div class="chat" aria-live="polite">${T.log.map((m,i)=>m.w==='me'?`<div class="msg me"><div class="bub" lang="sv">${esc(m.sv)}</div></div>${m.pr?prHtml(m,i,T):''}`:m.w==='fix'?`<div class="fix ${m.good?'good':''}">${m.html}${T.voice&&m.say?`<button class="tr" data-say="${i}" style="color:var(--lake);font-weight:600;min-height:44px;justify-self:start">Noch einmal anhören</button>`:''}${m.fh?`<button class="tr" data-fh="${i}" style="color:var(--lake);font-weight:600;min-height:44px;justify-self:start">Im Fehlerheft gemerkt. Nicht merken</button>`:''}</div>`:`<div class="msg">${face}<div class="bub"><span lang="sv">${esc(m.sv)}</span>${m.show?`<span class="de">${esc(m.de)}</span>`:`<br><button class="tr" data-tr="${i}">Übersetzen</button>`}</div>${m.word||m.w==='bot'?`<button class="ic sm" data-say="${i}" aria-label="Anhören">${ic('play')}</button>`:''}</div>`).join('')}</div>
+  <div class="chat" aria-live="polite">${T.log.map((m,i)=>m.w==='me'?`<div class="msg me"><div class="bub" lang="sv">${esc(m.sv)}</div></div>${m.pr?prHtml(m,i,T):''}`:m.w==='fix'?`<div class="fix ${m.good?'good':''}">${m.html}${T.voice&&m.say?`<button class="tr" data-say="${i}" style="color:var(--lake);font-weight:600;min-height:44px;justify-self:start">Anhören</button>`:''}${m.fh?`<button class="tr" data-fh="${i}" style="color:var(--lake);font-weight:600;min-height:44px;justify-self:start">Im Fehlerheft gemerkt. Nicht merken</button>`:''}</div>`:`<div class="msg">${face}<div class="bub"><span lang="sv">${esc(m.sv)}</span>${m.show?`<span class="de">${esc(m.de)}</span>`:`<br><button class="tr" data-tr="${i}">Übersetzen</button>`}</div>${m.word||m.w==='bot'?`<button class="ic sm" data-say="${i}" aria-label="Anhören">${ic('play')}</button>`:''}</div>`).join('')}</div>
   ${T.over?`${T.ziel.length?`<section class="card" style="margin-top:22px;gap:12px"><h3>${T.z.size===T.ziel.length?'Alle Ziele geschafft!':`${T.z.size} von ${T.ziel.length} Zielen geschafft`}</h3>${zielHtml(T.ziel,T.z)}</section>`:''}<div class="row" style="padding:22px 0 40px;justify-content:center"><a class="btn" href="#heute" id="fin">Fertig</a><button class="btn line" id="again">Noch ein Gespräch</button>${T.log.some(m=>m.fh)?'<a class="btn line" href="#fehler">Fehlerheft ansehen</a>':''}</div>`:
   `<div class="say">${zielZeile(T)}${T.words.length&&!T.ziel.length?`<div class="chips"><span class="mut">Bau diese Wörter ein:</span>${T.words.map(w=>`<span class="chip ${T.used.includes(w)?'on':''}" lang="sv">${esc(BY[w].sv)}</span>`).join('')}</div>`:''}
   ${T.voice?'<div id="vp" class="vp"></div>':`${S.set.bau?bauHtml():''}<form id="f"><input class="inp" id="a" lang="sv" aria-label="Deine Antwort auf Schwedisch" placeholder="Antworte auf Schwedisch" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn" ${T.busy?'disabled':''}>${T.busy?'Pelle denkt …':'Senden'}</button></form>
@@ -385,7 +393,7 @@ function drawTalk(auto=true){
   const f=T.voice?null:$('#f');if(f){bindKeys();f.onsubmit=e=>{e.preventDefault();const v=$('#a').value.trim();if(T.ai)prime();if(v&&!T.busy)answer(v)};if(auto)$('#a').focus({preventScroll:true})}
   scrollTo(0,document.body.scrollHeight);
   if(T.voice){if(auto&&!T.busy)vTurn();return}
-  if(auto&&!T.busy){const sol=S.set.tomte!=='aus'&&T.sol;T.sol='';const l=T.log.findLastIndex(m=>m.w==='bot');let s=l;while(s>0&&T.log[s-1].w==='bot')s--;const q=[...(sol?[{w:'bot',sv:sol}]:[]),...(S.set.autoplay&&l>=0?T.log.slice(s,l+1):[])];if(q.length)sayAll(q,sol?500:0)}
+  if(auto&&!T.busy){const l=T.log.findLastIndex(m=>m.w==='bot');let s=l;while(s>0&&T.log[s-1].w==='bot')s--;if(S.set.autoplay&&l>=0)sayAll(T.log.slice(s,l+1))}
 }
 const keep=fn=>{const v=$('#a')?.value||'';fn();if($('#a'))$('#a').value=v};
 let sayNo=0;async function sayAll(ms,warten){const n=++sayNo;if(warten)await new Promise(r=>setTimeout(r,warten));for(const m of ms){if(n!==sayNo)return;const rec=m.word?find('w:'+m.word):LINE[m.sv]!==undefined||aufn(m.sv);await sayLine(m);if(m===ms.at(-1))break;if(rec)await new Promise(r=>{const d=()=>{player.removeEventListener('ended',d);clearTimeout(t);r()},t=setTimeout(d,7000);player.addEventListener('ended',d)})}}
@@ -401,28 +409,28 @@ function mend(v,n){let t=v;for(const x of n){if(!x.good||/[…/]/.test(x.bad+x.g
 function answer(v){
   const T=talk;T.n++;T.log.push({w:'me',sv:v});for(const id of T.words)if(!T.used.includes(id)&&uses(BY[id],v))T.used.push(id);
   if(T.ai)return aiAnswer(v);
-  const n=check(v);T.log.push(n.length?{w:'fix',html:notes(n),say:n.flatMap(x=>[...(x.good&&!/[…/]/.test(x.good)?[['Besser:','de'],[x.good,'sv']]:[]),...parts(x.why)])}:null);if(!n.length)T.log.pop();else T.sol=mend(v,n),nix('',T.sol),T.log.at(-1).fh=FH.add({sv:T.sol,me:v,note:n.map(x=>x.why),src:'Gespräch'});
+  const n=check(v);T.log.push(n.length?{w:'fix',html:notes(n),say:n.flatMap(x=>[...(x.good&&!/[…/]/.test(x.good)?[['Besser:','de'],[x.good,'sv']]:[]),...parts(x.why)])}:null);if(!n.length)T.log.pop();else{const sol=mend(v,n);nix('',sol);T.log.at(-1).fh=FH.add({sv:sol,me:v,note:n.map(x=>x.why),src:'Gespräch'})}
   if(T.phase==='topic'){
     const t=T.d.turns[T.i];
     if(!match(t.ok,v)&&T.tries<1){T.tries++;bot(D.sys.again);T.log.push({w:'fix',good:1,say:[['Zum Beispiel:','de'],[t.m,'sv']],html:`Zum Beispiel: <b lang="sv">${esc(t.m)}</b>`})}
     else if(!match(t.ok,v)){bot(D.sys.go);nextTurn()}
-    else{if(T.ziel[T.i])T.z.add(T.i);if(!n.length){T.sol=v;yay('',v,T.voice)}const r=t.re.find(r=>match(r[0],v));bot(r?[r[1],r[2]]:t.def);nextTurn()}
+    else{if(T.ziel[T.i])T.z.add(T.i);if(!n.length)yay('',v,T.voice);const r=t.re.find(r=>match(r[0],v));bot(r?[r[1],r[2]]:t.def);nextTurn()}
   }else{
     const w=BY[T.extra[T.i]],has=uses(w,v),sent=norm(v).split(' ').length>=3&&hasVerb(v);
     if((!has||!sent)&&T.tries<1){T.tries++;bot(D.sys[has?'short':'wordno']);T.log.push({w:'fix',good:1,say:[['Zum Beispiel:','de'],[w.ex,'sv']],html:`Zum Beispiel: <b lang="sv">${esc(w.ex)}</b>`})}
-    else{if(has&&sent&&!n.length)T.log.push({w:'fix',good:1,html:'Diesen Satz verstehe ich gut.'}),T.sol=v,yay('',v,T.voice);nextTurn()}
+    else{if(has&&sent&&!n.length)T.log.push({w:'fix',good:1,html:'Diesen Satz verstehe ich gut.'}),yay('',v,T.voice);nextTurn()}
   }
   drawTalk();
 }
 async function aiAnswer(v){
   const T=talk;T.busy=true;T.hist.push({role:'user',text:v});drawTalk();
-  let r;try{const m=await import('./ai.js?v=91501180');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
+  let r;try{const m=await import('./ai.js?v=6524cb7a');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}
   if(talk!==T)return;T.busy=false;if(!r.error&&r.corrected)T.log.findLast(m=>m.w==='me').corr=r.corrected;
   if(r.error){T.hist.pop();T.log.pop();T.n--;T.log.push({w:'fix',html:esc(r.error)+' <button class="tr" id="plain" style="color:var(--lake);font-weight:600;min-height:44px">Ohne KI weiterreden</button>'});if(T.voice)Object.assign(V,{pr:null,text:v,st:V.dict?'idle':'check',msg:''});drawTalk(false);if($('#a'))$('#a').value=v;$$('#plain').forEach(b=>b.onclick=()=>plain());return}
   if(r.corrected&&norm(r.corrected)!==norm(v)||r.notes.length)T.log.push({w:'fix',say:[...(r.corrected&&norm(r.corrected)!==norm(v)?[['Besser:','de'],[r.corrected,'sv']]:[]),...r.notes.flatMap(parts)],html:(r.corrected&&norm(r.corrected)!==norm(v)?`<div>Besser: <b lang="sv">${esc(r.corrected)}</b></div>`:'')+r.notes.map(n=>`<div>${esc(n)}</div>`).join('')});
   if(T.log.at(-1).w==='fix'&&r.practice?.sv)T.log.at(-1).fh=FH.add({sv:r.practice.sv,de:r.practice.de,me:v,note:r.notes,src:'Gespräch'});
-  if(T.log.at(-1).w==='fix'){T.sol=r.corrected&&norm(r.corrected)!==norm(v)?r.corrected:'';nix('',T.sol)}else T.sol=v,T.log.push({w:'fix',good:1,say:[['Bra!','sv'],[v,'sv']],html:'Richtig, daran gibt es nichts zu verbessern.'}),yay('',v,T.voice);
+  if(T.log.at(-1).w==='fix')nix('',r.corrected&&norm(r.corrected)!==norm(v)?r.corrected:'');else T.log.push({w:'fix',good:1,say:[['Bra!','sv'],[v,'sv']],html:'Richtig, daran gibt es nichts zu verbessern.'}),yay('',v,T.voice);
   for(const g of r.goals||[])if(T.ziel[g-1])T.z.add(g-1);
   T.hist.push({role:'assistant',text:r.sv});bot([r.sv,r.de]);
   if(T.n>=(T.short?3:10)||T.ziel.length&&T.z.size===T.ziel.length){finish()}else if(!aiLeft()){if(T.n>=(T.short?2:4))finish();else return plain()}
@@ -431,7 +439,7 @@ async function aiAnswer(v){
 // Prüft einen geschriebenen Satz mit KI. Ohne KI oder ohne Kontingent kommt null zurück.
 async function judge({model:target,...o}){
   if(!aiOn()||!aiLeft()||!navigator.onLine)return null;
-  let r;try{const m=await import('./ai.js?v=91501180');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
+  let r;try{const m=await import('./ai.js?v=6524cb7a');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}return r}
 function plain(){const T=talk;T.ai=false;T.phase='topic';T.i=0;T.tries=0;bot(T.d.turns[0].r);drawTalk()}
 
@@ -453,8 +461,7 @@ async function vTurn(){
   const T=talk;vStop();const no=V.no;V.st='say';V.text='';V.msg='';vDraw();
   const me=T.log.findLastIndex(m=>m.w==='me');
   if(V.pr){V.st='think';vDraw();await V.pr;if(no!==V.no)return;V.pr=null;V.st='say';const mm=T.log[me];for(const w of weak(mm?.pr)){const c=(mm.corr||mm.sv).split(/(?<=[.!?])\s+/).find(t=>norm(t).split(' ').includes(norm(w.w)));FH.add({k:'a',w:w.w,score:w.s,sv:c||w.w,src:'Aussprache'})}drawTalk(false)}
-  const wdh=T.sol&&!T.log.slice(me+1).some(m=>m.say?.some(x=>x[0]===T.sol))?[[T.sol,'sv']]:[];T.sol='';
-  const q=[...wdh,...weak(T.log[me]?.pr).flatMap(w=>[['Übe die Aussprache von','de'],[w.w,'sv']]),...T.log.slice(me+1).flatMap(m=>m.w==='bot'?[[m.sv,'sv']]:m.say||[])];
+  const q=T.log.slice(me+1).filter(m=>m.w==='bot').map(m=>[m.sv,'sv']); // Verbesserungen stehen nur zum Lesen da
   for(const x of q){await vSay(...x);if(no!==V.no)return}
   V.st='idle';vDraw();if(!T.over&&V.ok&&!V.dict)listen(); // Beim ersten Mal muss man tippen, damit das iPad nach dem Mikrofon fragen darf
 }
@@ -494,7 +501,7 @@ function vDraw(){
 }
 
 /* Aussprache mit Azure Speech, freiwillig */
-const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=91501180'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
+const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=6524cb7a'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
 let actx=null;const audio=()=>{if(!actx||actx.state==='closed'){const C=window.AudioContext||window.webkitAudioContext;try{actx=new C({sampleRate:16000})}catch{actx=new C()}}if(actx.state!=='running')actx.resume().catch(()=>{});return actx};
 const weak=p=>p?p.words.filter(w=>w.s<70).sort((a,b)=>a.s-b.s).slice(0,2):[];
 const prHtml=(m,i,T)=>`<div class="pr"><b>Aussprache: ${m.pr.score} von 100</b><div class="chips">${m.pr.words.map(w=>`<button lang="sv" class="chip ${w.s>=80?'hi':w.s>=60?'':'lo'}" data-pw="${esc(w.w)}" aria-label="${esc(w.w)}, ${w.s} von 100, anhören">${esc(w.w)} <small>${w.s}</small></button>`).join('')}</div>${T.over||!T.voice||!azOn()?'':`<button class="tr" data-pp="${i}">${m.corr&&norm(m.corr)!==norm(m.sv)?'Verbesserten Satz':'Satz'} nachsprechen</button>`}</div>`;
@@ -556,11 +563,13 @@ function bindTicks(after){const L=$('#li'),re=id=>{const e=id&&$(`[data-li="${CS
     else if(f){const id=f.dataset.fold,b=unfold;unfold=b===id?null:id;if(b!==id)re(b);re(id)}})}
 const group=(l,keys,of,name)=>keys.map(k=>{const g=l.filter(w=>of(w)===k);return g.length?`<h2 class="gh">${esc(name(k))} <small class="mut">${g.length} ${g.length===1?'Wort':'Wörter'}</small></h2><div class="list">${g.map(li).join('')}</div>`:''}).join('');
 const ofield=w=>w.own?'eigen':w.tf;
+// Anteil gelernter Wörter in Prozent. Ein Anfang zählt als 1 %, 100 % erst, wenn wirklich alles sitzt.
+const proz=(r,a)=>`${r&&a?Math.max(1,Math.floor(r/a*100)):0} %`;
 function lex(key){
   drawNav('lexikon');unfold=null;const F=[...W.some(w=>w.own)?[['eigen','Eigene Wörter','⭐']]:[],...FELDER];const f=key&&F.find(f=>f[0]===key);if(f)return field1(f);
-  main.innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h1>Wörter</h1><div class="row"><a class="btn line" href="#test">Einstufungstest</a><button class="btn" id="neu">${ic('plus')}Eigenes Wort</button></div></div><div class="filters"><input class="inp" id="q" type="search" placeholder="Schwedisch oder Deutsch suchen" aria-label="Suchen" value="${esc(fl.q)}">${lvSel(fl.lv,true)}${stSel(fl.st)}</div><div id="li"></div></div>`;
+  main.innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h1>Wörter</h1><div class="row"><a class="btn line" href="#test">Einstufungstest</a><button class="btn" id="neu">${ic('plus')}Eigenes Wort</button></div></div>${fort("w")}<div class="filters"><input class="inp" id="q" type="search" placeholder="Schwedisch oder Deutsch suchen" aria-label="Suchen" value="${esc(fl.q)}">${lvSel(fl.lv,true)}${stSel(fl.st)}</div><div id="li"></div></div>`;
   const go=()=>{fl={q:$('#q').value,lv:$('#fv').value,st:$('#fs').value};const q=fl.q.trim().toLowerCase();
-    if(!q&&!fl.st){$('#li').innerHTML=`<div class="felder">${F.map(([k,n,im])=>{const l=W.filter(w=>ofield(w)===k&&(!fl.lv||w.lv===fl.lv));if(!l.length)return'';const r=l.filter(w=>'kr'.includes(stOf(w))).length,b=l.filter(w=>stOf(w)==='l').length;return`<a class="feld" href="#lexikon/${k}">${pic(im)}<span><b>${esc(n)}</b><span class="mut">${r?`${r} von ${l.length} gelernt`:`${l.length} ${l.length===1?'Wort':'Wörter'}`}</span><span class="bar"><i style="width:${r/l.length*100}%"></i><i style="width:${b/l.length*100}%"></i></span></span></a>`}).join('')}</div>`;return}
+    if(!q&&!fl.st){$('#li').innerHTML=`<div class="felder">${F.map(([k,n,im])=>{const l=W.filter(w=>ofield(w)===k&&(!fl.lv||w.lv===fl.lv));if(!l.length)return'';const r=l.filter(w=>'kr'.includes(stOf(w))).length,b=l.filter(w=>stOf(w)==='l').length;return`<a class="feld" href="#lexikon/${k}">${pic(im)}<span><span class="fk"><b>${esc(n)}</b><b class="pz">${proz(r,l.length)}</b></span><span class="mut">${r?`${r} von ${l.length} gelernt`:`${l.length} ${l.length===1?'Wort':'Wörter'}`}</span><span class="bar"><i style="width:${r/l.length*100}%"></i><i style="width:${b/l.length*100}%"></i></span></span></a>`}).join('')}</div>`;return}
     const l=W.filter(w=>fits(w,fl)&&(!q||w.sv.toLowerCase().includes(q)||w.de.toLowerCase().includes(q)||formsOf(w).some(f=>f===q)));
     $('#li').innerHTML=l.length?group(l,F.map(f=>f[0]),ofield,k=>F.find(f=>f[0]===k)[1]):'<p class="mut" style="padding:20px 0">Dazu gibt es noch kein Wort. Mit „Eigenes Wort“ kannst du es selbst anlegen.</p>'};
   $('#neu').onclick=()=>ownForm({sv:!$('#li a')&&fl.q||''});bindTicks(()=>{});
@@ -568,9 +577,9 @@ function lex(key){
 }
 function field1([k,n,im]){
   const all=W.filter(w=>ofield(w)===k);
-  main.innerHTML=`<div class="wrap"><div class="top"><a class="ic" href="#lexikon" aria-label="Alle Themenfelder">${ic('back')}</a><span class="mut">Alle Themenfelder</span></div><div class="ph">${pic(im,'xl')}<div><h1>${esc(n)}</h1><p class="mut" id="kc"></p></div></div>
+  main.innerHTML=`<div class="wrap"><div class="top"><a class="ic" href="#lexikon" aria-label="Alle Themenfelder">${ic('back')}</a><span class="mut">Alle Themenfelder</span></div><div class="ph">${pic(im,'xl')}<div><h1>${esc(n)}</h1><p class="mut" id="kc"></p></div></div><div class="fos"><span class="fo up"><span class="bar" id="kb"></span><b class="pz" id="kp"></b></span></div>
   <div class="filters">${k==='eigen'?'':lvSel(ff.lv)}${stSel(ff.st)}</div>${KEYS}<p class="mut" style="margin-top:12px">Hake ab, was du schon kennst. Diese Wörter werden nicht mehr abgefragt. Zum Entfernen tippst du auf den Haken und bestätigst.</p><div id="li"></div></div>`;
-  const cnt=()=>{const r=all.filter(w=>'kr'.includes(stOf(w))).length,t=all.filter(ticked).length;$('#kc').textContent=`${r} von ${all.length} gelernt${t?`, davon ${t} abgehakt`:''}`};
+  const cnt=()=>{const r=all.filter(w=>'kr'.includes(stOf(w))).length,t=all.filter(ticked).length;const b=all.filter(w=>stOf(w)==='l').length;$('#kp').textContent=proz(r,all.length);$('#kb').innerHTML=`<i style="width:${r/all.length*100}%"></i><i style="width:${b/all.length*100}%"></i>`;$('#kc').textContent=`${r} von ${all.length} gelernt${t?`, davon ${t} abgehakt`:''}`};
   const go=()=>{ff={lv:$('#fv')?$('#fv').value:ff.lv,st:$('#fs').value};const l=all.filter(w=>fits(w,k==='eigen'?{lv:'',st:ff.st}:ff));$('#li').innerHTML=group(l,NIV,w=>w.lv,x=>x==='Eigene'?'Eigene Wörter':x)||'<p class="mut" style="padding:20px 0">Hier passt gerade kein Wort zu deiner Auswahl.</p>'};
   bindTicks(cnt);$$('.filters>*').forEach(e=>e.addEventListener('input',go));go();cnt();
 }
@@ -636,7 +645,7 @@ function more(){
   <section class="sec"><h2>Lernen</h2><div class="set"><label><span class="t">Umfang pro Tag<small>Auf der Seite Heute kannst du jeden Tag wechseln</small></span><select id="s-kz"><option value="">Ganzer Tag</option><option value="1" ${s.kurz?'selected':''}>Kurzer Tag, etwa 10 Minuten</option></select></label><label><span class="t">Neue Wörter pro Tag</span><select id="s-n">${[4,6,8,10,15,20].map(n=>`<option ${n===s.perDay?'selected':''}>${n}</option>`).join('')}</select></label>
   <label><span class="t">Reihenfolge<small>Normalerweise erst A1, dann A2, dann B1</small></span><select id="s-l"><option value="auto">Von A1 aufwärts</option><option value="A2">Gleich mit A2 beginnen</option><option value="B1">Gleich mit B1 beginnen</option></select></label>
   <label><span class="t">Aussprache automatisch abspielen</span><input type="checkbox" id="s-a" ${s.autoplay?'checked':''}></label>
-  <label><span class="t">Wichtel<small>Er feiert oder schüttelt den Kopf und wiederholt immer laut die richtige Lösung</small></span><select id="s-t">${[['ton','Mit Jubelklang'],['leise','Ohne Jubelklang'],['aus','Aus']].map(([v,t])=>`<option value="${v}" ${s.tomte===v?'selected':''}>${t}</option>`).join('')}</select></label></div></section>
+  <label><span class="t">Wichtel<small>Er feiert oder schüttelt den Kopf und liest in den Übungen die richtige Lösung vor</small></span><select id="s-t">${[['ton','Mit Jubelklang'],['leise','Ohne Jubelklang'],['aus','Aus']].map(([v,t])=>`<option value="${v}" ${s.tomte===v?'selected':''}>${t}</option>`).join('')}</select></label></div></section>
   <section class="sec"><h2>Einstufungstest</h2><p class="mut">Finde schnell heraus, was du schon kannst, damit du es nicht noch einmal lernen musst.</p><div class="row"><a class="btn line" href="#test">Wörter testen</a>${S.test.g?`<span class="mut">Grammatik: erledigt am ${new Date(S.test.g).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</span>`:'<a class="btn line" href="#gtest">Grammatik testen</a>'}</div></section>
   <section class="sec"><h2>Freies Gespräch mit KI</h2><p class="mut">Freiwillig. Ohne KI funktioniert alles andere genauso. Mit einem eigenen API-Schlüssel aus der <a href="https://platform.claude.com/" target="_blank" rel="noopener" style="color:var(--lake)">Claude Console</a> antwortet Pelle frei und korrigiert jeden Satz. Abgerechnet wird über das Guthaben dort.</p>
   <div class="set"><label><span class="t">KI einschalten</span><input type="checkbox" id="s-ai" ${s.ai?'checked':''}></label><div class="f"><span class="t"><label for="s-key">API-Schlüssel</label><small>Bleibt nur auf diesem Gerät und geht nur an Anthropic. Er ist in keiner Sicherung enthalten.</small></span><input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(s.key)}"></div>
@@ -684,19 +693,20 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)hint();els
 
 /* ---------- Start ---------- */
 let C,G;
-const R={fehler:()=>FH.view(),grammatik:()=>GR.view(),heute:home,lernen:learn,skriv:write,prata:talkHome,lexikon:lex,mehr:more,test:()=>E.words(),gtest:()=>E.gram(),hoeren:()=>T.hoeren(),lesen:()=>T.lesen(),eigen:own,ord:()=>{const id=pend||trail.at(-1);pend=null;id?word(id):lex()}};
+const R={ueben:s=>UE.view(s),fehler:()=>FH.view(),grammatik:()=>GR.view(),heute:home,lernen:learn,skriv:write,prata:talkHome,lexikon:lex,mehr:more,test:()=>E.words(),gtest:()=>E.gram(),hoeren:()=>T.hoeren(),lesen:()=>T.lesen(),eigen:own,ord:()=>{const id=pend||trail.at(-1);pend=null;id?word(id):lex()}};
 function route(){const [h,sub]=(location.hash.slice(1)||'heute').split('/');if(h!=='ord')trail=[];if(h!=='grammatik')GR.home();++sayNo;stop();vStop();T.quiet();(R[h]||home)(sub);if(h!=='prata')scrollTo(0,h==='ord'?0:toY);if(h!=='ord')toY=0}
 (async()=>{
-  try{let im;[W,D,A,C,G,im]=await Promise.all(['words','dialogs','audio','content','grammatik','images'].map(f=>fetch(f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})));setImages(im);
+  try{let im;[W,D,A,C,G,im,U]=await Promise.all(['words','dialogs','audio','content','grammatik','images','uebungen'].map(f=>fetch(f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})));setImages(im);
     // Kommt eine neue Fassung nur halb an, holt ein neuer Versuch den Rest.
     if(!W[0].im||typeof A._!=='object')throw 0}
   catch{main.innerHTML='<div class="wrap"><h1>Das hat nicht geklappt</h1><p>Die Wörter konnten nicht geladen werden. Prüf, ob alle Dateien hochgeladen sind, und lade die Seite neu.</p></div>';return}
   for(const w of W)BY[w.id]=w;VER=A._;delete A._;for(const k in A)if(k.startsWith('d:'))LINE[k.slice(2)]=1;
-  initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>[...d.turns.map(t=>t.m),...(d.p||[]).map(p=>p[0])]),...G.flatMap(g=>[...g.ex,...g.o].map(e=>e[0]).concat(g.f[2],[...g.w,...g.c].map(e=>e[1].replace(/[[\]|]+/g,' ')),g.u.map(e=>e[2].replace(/[[\]|]+/g,' '))).concat(g.g.map(e=>e[0]+e[1]+e[2])))]);
+  initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>[...d.turns.map(t=>t.m),...(d.p||[]).map(p=>p[0])]),...U.t.flatMap(t=>t.s.map(v=>v[1].replace(/[[\]|]+/g,' '))),...G.flatMap(g=>[...g.ex,...g.o].map(e=>e[0]).concat(g.f[2],[...g.w,...g.c].map(e=>e[1].replace(/[[\]|]+/g,' ')),g.u.map(e=>e[2].replace(/[[\]|]+/g,' '))).concat(g.g.map(e=>e[0]+e[1]+e[2])))]);
   T=texte({$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,learnNow,addOwn,ownForm,full,okLv,learned,LV,field,bindKeys,playBtn,yay,nix,W:()=>W,S:()=>S});
-  for(const g of G)Object.assign(HT,g.h);
-  GR=grammatik({$,$$,esc,ic,pic,main,norm,formsOf,G,A,BY,play,drawNav,today,save,learned,LV,field,bindKeys,playBtn,check,notes,same,tap:T.tap,mix:T.mix,quiet:T.quiet,judge,yay,nix,err:e=>FH.add(e),pron:pronTask,lvl:cur,hints:p=>(HT[p]||[]).map(h=>h[0]==='='?{id:h,sv:h.slice(1).split('|')[0],de:h.split('|')[1]}:BY[h]).filter(Boolean),can:k=>!!k&&!!(A[k]||laut()||k.startsWith('m:')&&aufn(k.slice(2))),ERSATZ,W:()=>W,S:()=>S});
+  for(const g of [...G,U])Object.assign(HT,g.h);
+  GR=grammatik({$,$$,esc,ic,pic,main,norm,formsOf,G,A,BY,play,drawNav,today,save,learned,LV,field,bindKeys,playBtn,check,notes,same,tap:T.tap,mix:T.mix,quiet:T.quiet,judge,fort,yay,nix,err:e=>FH.add(e),pron:pronTask,lvl:cur,hints:p=>(HT[p]||[]).map(h=>h[0]==='='?{id:h,sv:h.slice(1).split('|')[0],de:h.split('|')[1]}:BY[h]).filter(Boolean),can:k=>!!k&&!!(A[k]||laut()||k.startsWith('m:')&&aufn(k.slice(2))),ERSATZ,W:()=>W,S:()=>S});
   FH=fehler({kurz,left:()=>Math.max(1,sentGoal()-sentN()),count:()=>{today().f=(today().f||0)+1;markDay()},$,$$,esc,ic,main,norm,drawNav,save,toast,playBtn,tap:T.tap,GR,dayStart,DAY,azOn,halt:()=>{vStop();stop()},S:()=>S});
+  UE=uebungen({$,$$,esc,ic,pic,main,norm,drawNav,save,LV,GR,FH,BY,U,play,playBtn,yay,nix,learned,field,bindKeys,senses,ERSATZ,tap:T.tap,mix:T.mix,ki:()=>aiOn()&&aiLeft()>0,W:()=>W,S:()=>S});
   E=einstufung({$,$$,esc,ic,pic,main,norm,dist,G,GR,play,playBtn,drawNav,today,save,toast,LV,FELDER,isNew,full,senses,W:()=>W,S:()=>S,reset:()=>{ses=null}});
   ownIn();addEventListener('hashchange',route);route();if(cloudOn())cloudNow().then(()=>{if(location.hash.slice(1)==='heute'||!location.hash)home()});
   navigator.storage?.persist?.().catch(()=>{});
