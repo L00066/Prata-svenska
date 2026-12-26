@@ -152,3 +152,28 @@ h2.gh small{font-size:15px;font-weight:500}#li .gh{margin:26px 0 4px}
 .pr{justify-self:end;max-width:86%;display:grid;gap:8px;justify-items:end;font-size:16px}.pr .chips{justify-content:flex-end}.pr .chip{min-height:44px;font-size:17px}.pr .chip small{font-weight:400}.chip.hi{background:var(--okb)}.chip.lo{box-shadow:inset 0 0 0 2px var(--redt)}.pr .tr{color:var(--lake);font-weight:600;min-height:44px}
 .whs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:16px}.whd summary{color:var(--lake);font-weight:600;font-size:16px;min-height:44px;display:flex;align-items:center;cursor:pointer}textarea.inp{resize:vertical;min-height:110px;line-height:1.5}.ans mark{background:none;color:var(--redt);text-decoration:underline;text-underline-offset:3px}
 button.chip{min-height:44px;font-size:15px;color:inherit}
+.fe{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}.fe>div:only-child{grid-column:1/-1}.fe .row{margin-top:8px;font-size:15px}.fe .tr{color:var(--lake);font-weight:600;min-height:44px}.fe s,.ans s{text-decoration-color:var(--redt)}.feat .pic>svg{width:44px;height:44px}.gap mark{background:none;color:var(--redt)}
+/* Wichtel */
+.tw{position:fixed;z-index:7;right:max(18px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:124px;pointer-events:none;animation:tw-auf .3s cubic-bezier(.2,1.5,.5,1)}.tw svg{display:block;width:100%;overflow:visible}.tw.weg{opacity:0;transform:translateY(30px);transition:opacity .25s,transform .25s}
+@media(min-width:1000px){.tw{bottom:24px;width:150px}}@media(max-width:520px){.tw{width:92px}}
+.tw-r{position:absolute;right:58%;top:-14px;background:var(--sun);color:#2b1a05;font-weight:800;font-size:18px;white-space:nowrap;padding:7px 14px;border-radius:16px 16px 4px 16px;animation:tw-ruf .5s .15s cubic-bezier(.2,1.7,.5,1) backwards}
+.tw{isolation:isolate}.tw i{position:absolute;z-index:-1;left:50%;top:40%;width:11px;height:7px;border-radius:2px;opacity:0;animation:tw-konf 1.3s ease-out forwards}
+.tw g{transform-box:view-box}.tw-k{transform-origin:60px 160px}.tw-al{transform-origin:40px 98px}.tw-ar{transform-origin:80px 98px}.tw-bl{transform-origin:50px 132px}.tw-br{transform-origin:70px 132px}.tw-h{transform-origin:60px 60px}
+.tw-al{animation:tw-arml .36s ease-in-out infinite alternate}.tw-ar{animation:tw-armr .36s ease-in-out infinite alternate}.tw-h{animation:tw-hut .36s ease-in-out infinite alternate}
+.tw-hopp .tw-k{animation:tw-hopp .52s ease-in-out infinite}.tw-hopp .tw-s{transform-origin:60px 164px;animation:tw-schat .52s ease-in-out infinite}
+.tw-snurr .tw-k{animation:tw-snurr 1.1s ease-in-out infinite}.tw-spark .tw-k{animation:tw-wieg .72s ease-in-out infinite alternate}.tw-spark .tw-bl{animation:tw-bl .72s ease-in-out infinite alternate}.tw-spark .tw-br{animation:tw-br .72s ease-in-out infinite alternate}
+@keyframes tw-auf{from{transform:translateY(120px) scale(.6);opacity:0}}@keyframes tw-ruf{from{transform:scale(0);opacity:0}}
+@keyframes tw-konf{0%{opacity:1;transform:translate(0,0)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 70px)) rotate(var(--r))}}
+@keyframes tw-arml{from{transform:rotate(-18deg)}to{transform:rotate(42deg)}}@keyframes tw-armr{from{transform:rotate(18deg)}to{transform:rotate(-42deg)}}@keyframes tw-hut{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+@keyframes tw-hopp{0%,100%{transform:translateY(0) scale(1.05,.94)}50%{transform:translateY(-24px) scale(.97,1.04)}}@keyframes tw-schat{50%{transform:scale(.65);opacity:.08}}
+@keyframes tw-snurr{0%{transform:scaleX(1)}25%{transform:translateY(-10px) scaleX(.08)}50%{transform:scaleX(-1)}75%{transform:translateY(-10px) scaleX(-.08)}100%{transform:scaleX(1)}}
+@keyframes tw-wieg{from{transform:translateX(-9px) rotate(-7deg)}to{transform:translateX(9px) rotate(7deg)}}@keyframes tw-bl{from{transform:rotate(38deg)}to{transform:rotate(0)}}@keyframes tw-br{from{transform:rotate(0)}to{transform:rotate(-38deg)}}
+/* Purzelbaum von links nach rechts, danach steht er kurz und winkt */
+.tw-purzel{--w:min(100vw,1400px);animation:tw-lauf 2.3s cubic-bezier(.3,.1,.5,1) both}.tw-purzel .tw-w{transform-origin:50% 60%;animation:tw-roll 2.3s cubic-bezier(.3,.1,.5,1) both}
+.tw-purzel .tw-k{animation:tw-klein 2.3s ease-in-out both}.tw-purzel .tw-h{animation:tw-huth 2.3s ease-in-out both}.tw-purzel .tw-s{opacity:0}.tw-purzel .tw-r{animation-delay:2.2s}.tw-purzel i{animation-delay:2.2s!important}
+@keyframes tw-lauf{from{transform:translateX(calc(-100vw - 60px))}to{transform:none}}
+@keyframes tw-roll{0%{transform:rotate(-1440deg)}12.5%{transform:translateY(0) rotate(-1260deg)}100%{transform:rotate(0)}}
+@keyframes tw-klein{0%,86%{transform:translateY(-26px) scale(1.06,.72)}94%{transform:translateY(-16px) scale(.96,1.08)}100%{transform:none}}
+@keyframes tw-huth{0%,86%{transform:scale(1,.55)}100%{transform:none}}
+/* Kurzer Tag */
+.umf{margin:18px 0 6px}.steps+.mut{margin-top:12px}

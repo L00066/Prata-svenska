@@ -29,6 +29,14 @@ Unter **Gespräch** auf **Sprechen** umschalten und beim ersten Mal das Mikrofon
 
 Die 50 Lektionen bauen aufeinander auf. Jede beginnt mit zwei Sätzen aus früheren Lektionen, übt dann das Neue und verlangt danach ganze Sätze: übersetzen, umformen, Neues mit Bekanntem verbinden und einen kurzen eigenen Text schreiben. Mit eingeschalteter KI prüft Claude abweichende Sätze und den eigenen Text, das zählt zum täglichen KI-Limit. Unter **Gemischte Wiederholung** kommt zuerst dran, was noch unsicher ist.
 
+## Kurzer Tag
+
+Auf der Seite **Heute** lässt sich zwischen **Ganzer Tag** und **Kurzer Tag** wechseln, die Voreinstellung steht unter **Mehr**. Der kurze Tag dauert etwa zehn Minuten: drei neue Wörter, die zwölf dringendsten Wiederholungen, drei Sätze (zuerst aus dem Fehlerheft) und ein Gespräch mit drei Antworten. Er zählt voll für die Serie, alles Übrige wartet bis morgen.
+
+## Fehlerheft
+
+Fehler aus Gesprächen, geschriebenen Grammatiksätzen und undeutlich gesprochene Wörter merkt sich die App von selbst. Beim Bereich **Ganze Sätze schreiben** nimmt man sie mit einem Knopf auf. Wiederholt wird am nächsten Tag, dann nach 3, 7 und 16 Tagen. War ein Satz viermal richtig, gilt er als geschafft, nach einem Fehler beginnt er von vorn. Einträge lassen sich jederzeit entfernen.
+
 ## Hören und Lesen
 
 Jeden Tag schlägt die App ein anderes Hörstück und einen anderen Text vor. Bearbeitet ist ein Stück, wenn alle Aufgaben gelöst sind oder man es selbst abhakt. Über **Alle**, **Offen** und **Bearbeitet** lässt sich die Liste filtern.
@@ -70,6 +78,8 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `index.html`, `app.css`, `app.js` | Oberfläche und Ablauf |
 | `texte.js` | Hören und Lesen |
 | `grammatik.js`, `grammatik.json` | Tägliche Grammatiklektion |
+| `fehler.js` | Fehlerheft |
+| `wichtel.js` | Tanzender Tomte bei richtigen Antworten, unter **Mehr** abschaltbar |
 | `felder.js` | Themenfelder der Wörteransicht |
 | `einstufung.js` | Einstufungstest für Wörter und Grammatik |
 | `pen.js` | Schreibblatt für den Apple Pencil |

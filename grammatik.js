@@ -95,8 +95,8 @@ export function grammatik(x){
   function hints(q){
     const l=x.hints(q.p),k=new Set(learned().map(w=>w.id)),neu=l.filter(w=>!k.has(w.id)),alt=l.filter(w=>k.has(w.id)),t=w=>`<span class="wh"><b lang="sv">${esc(w.sv)}</b> ${esc(w.de.split(/[,;(]/)[0].trim())}</span>`;
     return`${neu.length?`<p class="whs"><span class="mut">Neue Wörter:</span> ${neu.map(t).join(' ')}</p>`:''}${alt.length?`<details class="whd"><summary>${neu.length?'Weitere Wörter':'Wörter'} zeigen</summary><p class="whs">${alt.map(t).join(' ')}</p></details>`:''}`}
-  function run(g,mode){
-    const T=mode==='mix'?review():tasks(g,mode);let i=0,ok=0,of=0;const box=$('#gz');
+  function run(g,mode,X){
+    const T=X?X.T:mode==='mix'?review():tasks(g,mode);let i=0,ok=0,of=0;const box=$('#gz');
     const next=()=>{
       if(i>=T.length)return done();const q=T[i++],n=`<span class="tag">${q.st?esc(q.st)+', ':''}Aufgabe ${i} von ${T.length}${q.back?`: ${esc(q.back)}`:''}</span>`;
       const sent=q.sv||(q.p?variants(q.p)[0]:q.pre+q.a+q.post);
@@ -104,31 +104,33 @@ export function grammatik(x){
       box.innerHTML=`<div class="qz">${n}${q.k==='o'?`<h3>Bau den Satz</h3><p class="gap" style="font-weight:500">${esc(q.de)}</p><div class="toks out" id="out" lang="sv"></div><div class="toks" id="pool" lang="sv"></div>`
         :q.k==='s'?`<h3>${esc(q.q)}</h3><p class="gap" style="font-weight:500">${esc(q.de)}</p>${hints(q)}${form(x.field('qa','Dein Satz'))}`
         :q.k==='u'?`<h3>${esc(q.q)}</h3><p class="gap" lang="sv" style="font-weight:500">${esc(q.src)}</p>${hints(q)}${form(x.field('qa','Der ganze neue Satz'))}`
+        :q.k==='a'?`<h3>Sprich den Satz</h3><p class="gap" lang="sv">${q.sv.split(' ').map(t=>norm(t)===norm(q.w)?`<mark>${esc(t)}</mark>`:esc(t)).join(' ')}</p><p class="mut">Hör ihn dir an und achte auf „${esc(q.w)}“.</p><div class="row">${x.playBtn('m:'+q.sv)}<button class="mic" id="pm" aria-label="Aufnehmen">${ic('mic')}</button><button class="tr" id="pk" style="color:var(--lake);font-weight:600;min-height:44px">Überspringen</button></div><p id="ps" class="mut" role="status">Tippe auf das Mikrofon und sprich.</p>`
         :q.k==='f'?`<h3>Jetzt du</h3><p>${esc(q.q)}</p>${form(area('qa','Schreib hier auf Schwedisch'))}`
         :`<h3>${esc(q.q||'Was passt?')}</h3><p class="gap" lang="sv">${esc(q.pre)}<span aria-label="Lücke">_____</span>${esc(q.post)}</p><p class="mut">${esc(q.de)}</p>${q.k==='g'?`<div class="opts side">${mix([q.a,...q.o]).map(a=>`<button lang="sv" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:form(x.field('qa','Fehlendes Wort'))}`}<div id="qr"></div></div>`;
       // good: true, false oder null (zählt nicht mit, zum Beispiel beim eigenen Text ohne KI)
       const end=(good,sol,extra='',o={})=>{
-        let r=good;const k=x.can(snd(q))?snd(q):null,mod=o.model||sent,mk=x.can('m:'+mod)?'m:'+mod:k;
-        $('#qr').innerHTML=`<div class="ans ${good===false?'bad':''}" role="status">${o.head||(good?'<b>Richtig!</b>':`${o.near?'Fast! So ist es richtig':'Gesucht war'}: <b lang="sv">${o.html||esc(sol)}</b>`)}${extra}</div><div class="ex" style="margin-top:12px">${mk?x.playBtn(mk):''}<div>${q.k==='f'?'<span class="tag">Zum Vergleich</span>':''}<p>${tap(mod,q.de,mk||'')}</p>${q.k==='u'||q.k==='f'?`<p class="mut">${esc(q.de)}</p>`:''}</div></div><div class="row" style="margin-top:12px"><button class="btn" id="qn">${i<T.length?'Weiter':'Fertig'}</button>${o.own?'<button class="btn line" id="qo">Mein Satz stimmt auch</button>':''}</div>`;
+        let r=good;if(good)x.yay();const k=x.can(snd(q))?snd(q):null,mod=o.model||sent,mk=x.can('m:'+mod)?'m:'+mod:k;
+        $('#qr').innerHTML=`<div class="ans ${good===false?'bad':''}" role="status">${o.head||(good?'<b>Richtig!</b>':`${o.near?'Fast! So ist es richtig':'Gesucht war'}: <b lang="sv">${o.html||esc(sol)}</b>`)}${extra}${q.mem?`<div class="mut" style="margin-top:8px;display:grid;gap:4px">${q.mem}</div>`:''}</div><div class="ex" style="margin-top:12px">${mk?x.playBtn(mk):''}<div>${q.k==='f'?'<span class="tag">Zum Vergleich</span>':''}<p>${tap(mod,q.de,mk||'')}</p>${(q.k==='u'||q.k==='f')&&q.de?`<p class="mut">${esc(q.de)}</p>`:''}</div></div><div class="row" style="margin-top:12px"><button class="btn" id="qn">${i<T.length?'Weiter':'Fertig'}</button>${o.own?'<button class="btn line" id="qo">Mein Satz stimmt auch</button>':''}</div>`;
         if(mk&&q.k!=='f'&&S().set.autoplay)play(mk,true);
-        $('#qo')?.addEventListener('click',e=>{r=true;e.target.remove();$('#qr .ans').classList.remove('bad');$('#qr .ans').insertAdjacentHTML('beforeend','<div class="mut" style="margin-top:6px">In Ordnung, er zählt als richtig.</div>')});
-        $('#qn').onclick=()=>{if(r!==null){of++;if(r)ok++}if(q.ids&&r!==null){note(q.ids,r);save()}next()};$('#qr').scrollIntoView({block:'nearest'})};
+        $('#qo')?.addEventListener('click',e=>{r=true;x.yay();e.target.remove();$('#qr .ans').classList.remove('bad');$('#qr .ans').insertAdjacentHTML('beforeend','<div class="mut" style="margin-top:6px">In Ordnung, er zählt als richtig.</div>')});
+        $('#qn').onclick=()=>{if(r!==null){of++;if(r)ok++}if(q.ids&&r!==null){note(q.ids,r);save()}if(X)X.each(q,r,T);else if(r===false&&(o.err||q.k==='s'||q.k==='u'))x.err(o.err||{sv:variants(q.p)[0],p:q.p,de:q.de,me:q.me,note:o.notes||[],src:'Grammatik',ids:q.ids});next()};$('#qr').scrollIntoView({block:'nearest'})};
       if(q.k==='g')$$('[data-a]',box).forEach(b=>b.onclick=()=>{const g=b.dataset.a===q.a;$$('[data-a]',box).forEach(o=>{o.disabled=true;if(o.dataset.a===q.a)o.classList.add('yes')});if(!g)b.classList.add('no');end(g,sent)});
       else if(q.k==='o')order(q,end);
-      else{x.bindKeys();$('#qf').onsubmit=async e=>{e.preventDefault();const v=$('#qa').value.trim();if(!v)return;const btn=$('#qf .btn');btn.disabled=true;$('#qa').readOnly=true;$('#qa').blur();
+      else if(q.k==='a')x.pron(q,end);
+      else{x.bindKeys();$('#qf').onsubmit=async e=>{e.preventDefault();const v=q.me=$('#qa').value.trim();if(!v)return;const btn=$('#qf .btn');btn.disabled=true;$('#qa').readOnly=true;$('#qa').blur();
         if(q.k==='t')return end(norm(v)===norm(q.a),q.a);
         const L=variants(q.p),hint=n=>n.length?`<div style="margin-top:8px;display:grid;gap:4px">${notes(n)}</div>`:'',hit=q.k!=='f'&&L.find(s=>flat(s)===flat(v));
         if(hit)return end(true,hit,'',{model:hit});
         // Es gibt oft mehrere richtige Sätze. Mit KI prüft sie jeden abweichenden Satz und den eigenen Text.
-        btn.textContent='Wird geprüft …';const me=box.firstElementChild,ai=await x.judge({free:q.k==='f',task:q.k==='u'?`${q.q} Ausgangssatz: ${q.src}`:q.k==='f'?q.q:`Übersetze: ${q.de}`,model:L[0],answer:v,level:(g||B[q.ids[0]]).lv,topic:q.ids.map(t=>B[t].t).join('; ')});
+        btn.textContent='Wird geprüft …';const me=box.firstElementChild,ai=await x.judge({free:q.k==='f',task:q.k==='u'?`${q.q} Ausgangssatz: ${q.src}`:q.k==='f'?q.q:`Übersetze: ${q.de}`,model:L[0],answer:v,level:(g||B[q.ids?.[0]])?.lv||x.lvl(),topic:(q.ids||[]).map(t=>B[t]?.t).filter(Boolean).join('; ')||'keine bestimmte'});
         if(box.firstElementChild!==me||!box.isConnected)return;btn.textContent='Prüfen';
         const miss=q.k==='f'?q.must.split(';').filter(Boolean).filter(m=>!m.split(',').some(w=>` ${flat(v)} `.includes(` ${flat(w)} `))).map(m=>m.split(',').slice(0,4).join(' / ')):[],lack=miss.length?`<div style="margin-top:8px">In deinem Text fehlt noch: <b lang="sv">${miss.map(esc).join(', ')}</b></div>`:'';
         if(ai&&!ai.error){const fix=ai.corrected&&flat(ai.corrected)!==flat(v)?`<div>Besser: <b lang="sv">${esc(ai.corrected)}</b></div>`:'',nt=ai.notes.map(t=>`<div>${esc(t)}</div>`).join('');
-          return end(ai.ok,L[0],(fix||nt?`<div style="margin-top:8px;display:grid;gap:4px">${fix}${nt}</div>`:'')+lack,{head:ai.ok?`<b>${q.k==='f'?'Gut geschrieben!':'Richtig, so geht es auch.'}</b>`:'<b>Noch nicht ganz.</b>',own:!ai.ok&&q.k!=='f'})}
+          return end(ai.ok,L[0],(fix||nt?`<div style="margin-top:8px;display:grid;gap:4px">${fix}${nt}</div>`:'')+lack,{head:ai.ok?`<b>${q.k==='f'?'Gut geschrieben!':'Richtig, so geht es auch.'}</b>`:'<b>Noch nicht ganz.</b>',own:!ai.ok&&q.k!=='f',notes:ai.notes,err:q.k==='f'?{sv:ai.practice.sv,de:ai.practice.de,me:v,note:ai.notes,src:'Grammatik',ids:q.ids}:null})}
         const off=ai?.error?`<div class="mut" style="margin-top:6px">${esc(ai.error)}</div>`:'',n=check(v);
         if(q.k==='f')return end(n.length?false:null,L[0],hint(n)+lack+(n.length?'':'<div class="mut" style="margin-top:6px">Ohne KI finde ich nur typische Fehler. Vergleiche deinen Text mit dem Beispiel.</div>')+off,{head:n.length?'<b>Schau noch einmal hin:</b>':'<b>Mir fällt kein Fehler auf.</b>'});
         const c=L.map(s=>[missing(v,s),s]).sort((a,b)=>a[0].n-b[0].n)[0];
-        end(false,c[1],hint(n)+off,{html:c[0].html,near:c[0].n<=1,own:true,model:c[1]})}}
+        end(false,c[1],hint(n)+off,{html:c[0].html,near:c[0].n<=1,own:true,model:c[1],notes:n.map(t=>t.why)})}}
       if(i>1)box.scrollIntoView({block:'start'});
     };
     // Das erste Wort liegt schon, damit es nur eine sinnvolle Reihenfolge gibt.
@@ -138,6 +140,7 @@ export function grammatik(x){
         $$('[data-o]').forEach(b=>b.onclick=()=>{rest.push(...out.splice(+b.dataset.o,1));draw()});$$('[data-r]').forEach(b=>b.onclick=()=>{out.push(...rest.splice(+b.dataset.r,1));draw()});
         $('#ck')?.addEventListener('click',()=>{$('#pool').innerHTML='';$$('#out button').forEach(b=>b.disabled=true);end(out.map(v=>v.t).join(' ')===L.map(v=>v.t).join(' '),q.sv)})};draw()}
     function done(){
+      if(X)return X.done(ok,of,box);
       const good=of?ok/of>=PASS:true,mixed=mode==='mix';if(!mixed){const s=S().gram[g.id],t=today();S().gram[g.id]={n:(s?.n||0)+1,ok,of:of||1,last:Date.now()};if(!of)S().gram[g.id].ok=1;t.g=(t.g||0)+1;save()}
       const w=shaky();
       box.innerHTML=`<div class="ans ${good?'':'bad'}" role="status"><b>${ok} von ${of} richtig.</b> ${mixed?(w.length?`Das kommt bald wieder dran: ${w.map(v=>esc(v.t)).join(', ')}.`:'Das sitzt.'):good?'Morgen kommt die nächste Lektion dran. Diese hier begegnet dir in späteren Lektionen wieder.':'Die Lektion kommt morgen noch einmal. Lies dir die Regel ruhig ein zweites Mal durch.'}</div><div class="row"><button class="btn line" id="ag">Noch einmal üben</button><button class="btn line" id="al">Alle Lektionen</button></div>`;
@@ -145,5 +148,5 @@ export function grammatik(x){
     }
     next();box.scrollIntoView({block:'start'});
   }
-  return{view,daily,tasks,variants,flat,good,B,home:()=>{open=null}};
+  return{session:X=>run(null,'fh',X),view,daily,tasks,variants,flat,good,B,home:()=>{open=null}};
 }
