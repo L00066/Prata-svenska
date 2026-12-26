@@ -1,16 +1,17 @@
-import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=f37c5e87';
-import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=f37c5e87';
-import {setImages,pic} from './bild.js?v=f37c5e87';
-import {penHtml,bindPen} from './pen.js?v=f37c5e87';
-import {texte} from './texte.js?v=f37c5e87';
-import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=f37c5e87';
+import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=8106fc4f';
+import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=8106fc4f';
+import {setImages,pic} from './bild.js?v=8106fc4f';
+import {penHtml,bindPen} from './pen.js?v=8106fc4f';
+import {texte} from './texte.js?v=8106fc4f';
+import {grammatik} from './grammatik.js?v=8106fc4f';
+import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=8106fc4f';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=$('#main'),nav=$('#nav');
-const KEY='svenska-v1';
-const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false},aiUse:{},own:{},del:{},hoer:{},les:{}};
-let S=load(),W=[],BY={},D,A,LINE={},T;
+const KEY='svenska-v1',VERSION='3.0',BUILD=new URL(import.meta.url).searchParams.get('v');
+const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},tk:{}};
+let S=load(),W=[],BY={},D,A,LINE={},T,GR;
 
 function merge(o){return{...structuredClone(DEF),...o,set:{...DEF.set,...(o.set||{})}}}
 function load(){try{return merge(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{return structuredClone(DEF)}}
@@ -22,7 +23,7 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 const player=new Audio(),packs={};let url,VER={};
 const pack=n=>packs[n]??=fetch(`audio-${n}.bin?v=${VER[n]}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(e=>{delete packs[n];throw e});
 let playNo=0;
-// Kennungen: w: Wort, s: Beispielsatz, d: Pelles Zeilen, g: Wort aus Texten, h: Hörstück, r: Lesetext. „#3“ dahinter meint den vierten Satz darin.
+// Kennungen: w: Wort, s: Beispielsatz, d: Pelles Zeilen, g: Wort aus Texten, m: Satz aus der Grammatik, h: Hörstück, r: Lesetext. „#3“ dahinter meint den vierten Satz darin.
 function find(k){if(A[k]?.[1]!==undefined)return A[k];const w=BY[k.slice(2)];if(w?.own){const a=k[0]==='w'?w.au:w.as;return a?find(a):null}
   const m=k.match(/^([hr]:.+)#(\d+)$/),p=m&&A[m[1]];return p?[p[0],p[1]+p[3][m[2]*2],p[3][m[2]*2+1]]:null}
 const spoken=k=>{const w=BY[k.slice(2)];return w?k[0]==='w'?w.sv:k[0]==='s'?w.ex:'':''}; // eigene Wörter spricht das iPad selbst
@@ -47,7 +48,7 @@ const I={
  home:'<path d="M4 11.5 12 5l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/>',book:'<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.500V5c-3-.4-6 0-8 1.500zM12 6.500V19"/>',
  talk:'<path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M8.5 9h7M8.5 12h4"/>',more:'<path d="M5 19V11M12 19V5M19 19v-6"/>',
  ear:'<path d="M7 10a5.5 5.5 0 0 1 11 0c0 4-4 4.5-4 7.500a3 3 0 0 1-5.5 1.5"/><path d="M10 10.500a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/>',read:'<path d="M6 4h9l4 4v12H6z"/><path d="M9 11h7M9 15h7"/>',pause:'<path d="M9 6v12M15 6v12"/>',plus:'<path d="M12 5v14M5 12h14"/>',
- play:'<path d="M5 9.500v5h3.500L13 18.500v-13L8.5 9.500z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12.5 4.5 4.500L19 7.5"/>',pen:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>',card:'<rect x="4" y="7" width="12" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v11"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
+ gram:'<path d="M4 6h7M4 12h16M4 18h10"/><path d="m14.500 6 2 2L20 4.500"/>',play:'<path d="M5 9.500v5h3.500L13 18.500v-13L8.5 9.500z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12.5 4.5 4.500L19 7.5"/>',pen:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>',card:'<rect x="4" y="7" width="12" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v11"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const playBtn=(k,c='')=>A[k]||find(k)||svVoice&&spoken(k)?`<button class="ic play ${c}" data-play="${esc(k)}" aria-label="Anhören">${ic('play')}</button>`:'';
 const pelle=(wave)=>`<g><path d="M60 14v-9" stroke="#33434d" stroke-width="4"/><circle cx="60" cy="5" r="5" fill="#f7bd3f"/>
@@ -71,19 +72,26 @@ const scene=`<svg viewBox="0 0 520 340" role="img" aria-label="Pelle, der Robote
 <ellipse cx="232" cy="322" rx="66" ry="9" fill="#1d4029"/><g transform="translate(152 128) scale(1.28)">${pelle(1)}</g></g></svg>`;
 
 /* ---------- Lernstand ---------- */
-const LV=['A1','A2'];
+const LV=['A1','A2','B1'];
+const rank=l=>Math.max(0,LV.indexOf(l)); // „auto“ zählt wie A1
 const cardOf=w=>S.cards[w.id];
-const learned=()=>W.filter(w=>cardOf(w));
-const known=()=>W.filter(w=>cardOf(w)?.st==='rev');
-const due=(t=Date.now())=>W.filter(w=>{const c=cardOf(w);return c&&c.due<=(c.st==='rev'?dayStart(t)+DAY-1:t)});
-const waiting=()=>W.filter(w=>cardOf(w)?.st==='learn');
+// Abgehakt heißt: kenne ich schon. Der Lernstand der Karte bleibt daneben erhalten und gilt wieder, wenn der Haken weg ist.
+const ticked=w=>!!S.kn[w.id]?.on;
+function tick(id,on){S.kn[id]={on,last:Date.now()};save()}
+const isNew=w=>!cardOf(w)&&!ticked(w);
+const learned=()=>W.filter(w=>!isNew(w));
+const known=()=>W.filter(w=>ticked(w)||cardOf(w)?.st==='rev');
+const due=(t=Date.now())=>W.filter(w=>{const c=cardOf(w);return c&&!ticked(w)&&c.due<=(c.st==='rev'?dayStart(t)+DAY-1:t)});
+const waiting=()=>W.filter(w=>!ticked(w)&&cardOf(w)?.st==='learn');
 function nextNew(n){
-  if(n<=0)return[];const f=ORDER.filter(w=>!cardOf(w));
-  if(S.set.level==='A2')f.sort((a,b)=>(a.lv==='A2'?0:1)-(b.lv==='A2'?0:1));
+  if(n<=0)return[];const f=ORDER.filter(isNew);
+  // Wer höher einsteigt, bekommt erst dieses Niveau, dann die höheren und zuletzt die darunter.
+  const s=rank(S.set.level),o=w=>{if(w.own)return -1;const r=LV.indexOf(w.lv)-s;return r<0?LV.length-r:r};if(s)f.sort((a,b)=>o(a)-o(b));
   return f.slice(0,n);
 }
-const leftNew=()=>Math.max(0,Math.min(S.set.perDay-today().n,W.filter(w=>!cardOf(w)).length));
-const cur=()=>{const n=nextNew(1)[0];return n?n.lv:LV.at(-1)};
+const leftNew=()=>Math.max(0,Math.min(S.set.perDay-today().n,W.filter(isNew).length));
+const cur=()=>{const n=ORDER.length&&nextNew(W.length).find(w=>!w.own);return n?n.lv:LV.at(-1)};
+const okLv=()=>{const m=Math.max(rank(cur()),rank(S.set.level));return t=>LV.indexOf(t.lv)<=m};
 const cardsDone=()=>!due().length&&!waiting().length&&!leftNew();
 const sentGoal=()=>Math.min(3,learned().length);
 const status=()=>{const t=today();return{cards:cardsDone(),sent:t.sent>=sentGoal()&&sentGoal()>0,talk:t.talk>0}};
@@ -95,25 +103,26 @@ let ORDER=[];const EARLY={'Begrüßen und Höflichkeit':.3,'Personen und Familie
 function makeOrder(){const g={};for(const w of W)(g[w.lv+w.th]??=[]).push(w);const k=new Map;for(const l of Object.values(g))l.forEach((w,i)=>k.set(w,(w.own?-1:LV.indexOf(w.lv))*10+(i+.5)/l.length*(EARLY[w.th]||1)));ORDER=[...W].sort((a,b)=>k.get(a)-k.get(b))}
 
 /* ---------- Heute ---------- */
-const TABS=[['heute','Heute','home'],['lexikon','Wörter','book'],['prata','Gespräch','talk'],['hoeren','Hören','ear'],['lesen','Lesen','read'],['mehr','Mehr','more']];
+const TABS=[['heute','Heute','home'],['lexikon','Wörter','book'],['grammatik','Grammatik','gram'],['prata','Gespräch','talk'],['hoeren','Hören','ear'],['lesen','Lesen','read'],['mehr','Mehr','more']];
 function drawNav(a){nav.innerHTML=TABS.map(([h,t,i])=>`<a href="#${h}" ${h===a?'aria-current="page"':''}>${ic(i)}${t}</a>`).join('')}
 function home(){
   drawNav('heute');const t=today(),s=status(),d=due().length+waiting().filter(w=>cardOf(w).due>Date.now()).length,n=leftNew(),st=streak(),all=s.cards&&s.sent&&s.talk;
   const first=!learned().length;
   const line=all?'Alles geschafft. Bis morgen!':first?'Fang mit den ersten Wörtern an. Danach schreibst du Sätze und sprichst mit Pelle.':s.cards&&s.sent?'Pelle wartet auf dich. Ohne Gespräch zählt der Tag noch nicht.':'Drei Schritte, dann ist der Tag geschafft.';
-  const go=!s.cards?['#lernen',first?'Los geht’s':'Weiterlernen']:!s.sent?['#skriv','Sätze schreiben']:!s.talk?['#prata','Mit Pelle reden']:!t.h?['#hoeren','Audio des Tages hören']:['#lexikon','Wörter ansehen'];
+  const go=!s.cards?['#lernen',first?'Los geht’s':'Weiterlernen']:!s.sent?['#skriv','Sätze schreiben']:!s.talk?['#prata','Mit Pelle reden']:!t.g?['#grammatik','Zur Grammatik']:!t.h?['#hoeren','Audio des Tages hören']:['#lexikon','Wörter ansehen'];
   const step=(done,i,h,p,a,b)=>`<li class="${done?'done':''}"><span class="dot">${ic(done?'ok':i)}</span><div><h3>${h}</h3><p>${p}</p></div><a class="btn line" href="${a}">${b}</a></li>`;
   main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>${all?'Bra jobbat!':new Date().getHours()<11?'God morgon!':new Date().getHours()<18?'Hej!':'God kväll!'}</h1><p>${line}</p>${st?`<span class="streak">${st} ${st===1?'Tag':'Tage'} in Folge</span>`:''}<a class="btn sun" href="${go[0]}">${go[1]}</a></div>${scene}</div></div>
   <div class="wrap"><ul class="steps">
   ${step(s.cards,'card','Wörter lernen und wiederholen',s.cards?`Heute ${t.n} neu, ${t.r} Antworten`:[d?`${d} zu wiederholen`:'',n?`${n} neue Wörter`:''].filter(Boolean).join(', '),'#lernen',s.cards?'Mehr üben':'Lernen')}
   ${step(s.sent,'pen','Ganze Sätze schreiben',first?'Kommt nach den ersten Wörtern':`${Math.min(t.sent,sentGoal())} von ${sentGoal()} Sätzen`,'#skriv','Schreiben')}
   ${step(s.talk,'talk','Gespräch mit Pelle',t.talk?`${t.talk} heute geführt`:'Jeden Tag ein Gespräch','#prata','Reden')}
-  </ul><section class="sec"><h2>Zum Hören und Lesen</h2><ul class="steps">
+  </ul><section class="sec"><h2>Außerdem jeden Tag</h2><ul class="steps">
+  ${step(t.g,'gram','Kleine Grammatiklektion',`${esc(GR.daily().t)}, ${GR.daily().lv}`,'#grammatik',t.g?'Mehr üben':'Beginnen')}
   ${step(t.h,'ear','Audio des Tages',`<span lang="sv">${esc(T.dayAudio().t)}</span>, ${esc(T.dayAudio().kind)}`,'#hoeren',t.h?'Mehr hören':'Anhören')}
   ${step(t.l,'read','Ein Text zum Lesen',`<span lang="sv">${esc(T.dayText().t)}</span>, ${T.dayText().lv}`,'#lesen',t.l?'Mehr lesen':'Lesen')}
-  </ul></section><section class="sec"><h2>Dein Wortschatz</h2>${[...LV,...W.some(w=>w.own)?['Eigene']:[]].map(l=>{const a=W.filter(w=>w.lv===l),r=a.filter(w=>cardOf(w)?.st==='rev').length,le=a.filter(w=>cardOf(w)?.st==='learn').length;
-   return`<div class="lv"><div class="row" style="justify-content:space-between"><b>${l}</b><span class="mut">${r+le} von ${a.length} Wörtern begonnen</span></div><div class="bar"><i style="width:${r/a.length*100}%"></i><i style="width:${le/a.length*100}%"></i></div></div>`}).join('')}
-   <p class="mut">Zuerst kommen deine eigenen Wörter und alle aus A1, danach A2.</p></section></div>`;
+  </ul></section><section class="sec"><h2>Dein Wortschatz</h2>${[...LV,...W.some(w=>w.own)?['Eigene']:[]].map(l=>{const a=W.filter(w=>w.lv===l),r=a.filter(w=>ticked(w)||cardOf(w)?.st==='rev').length,le=a.filter(w=>!ticked(w)&&cardOf(w)?.st==='learn').length;
+   return`<div class="lv"><div class="row" style="justify-content:space-between"><b>${l}</b><span class="mut">${r+le} von ${a.length} Wörtern gelernt oder begonnen</span></div><div class="bar"><i style="width:${r/a.length*100}%"></i><i style="width:${le/a.length*100}%"></i></div></div>`}).join('')}
+   <p class="mut">Zuerst kommen deine eigenen Wörter und alle aus ${LV[rank(S.set.level)]}, danach die nächsten Niveaus.</p></section></div>`;
 }
 
 /* ---------- Wortnetz ---------- */
@@ -143,7 +152,7 @@ function learn(){
 function pick(){
   const now=Date.now(),d=due(now).sort((a,b)=>cardOf(a).due-cardOf(b).due),l=d.filter(w=>cardOf(w).st==='learn'),r=d.filter(w=>cardOf(w).st==='rev');
   if(l.length)return[l[0],'rep'];
-  while(ses.news.length&&(S.cards[ses.news[0]]||!BY[ses.news[0]]))ses.news.shift();
+  while(ses.news.length&&(!BY[ses.news[0]]||!isNew(BY[ses.news[0]])))ses.news.shift();
   if(r.length&&(!ses.news.length||ses.done%3!==2))return[r[0],'rep'];
   if(ses.news.length&&waiting().length<6)return[BY[ses.news[0]],'new'];
   const w=waiting().sort((a,b)=>cardOf(a).due-cardOf(b).due);if(w.length)return[w[0],'rep'];
@@ -153,7 +162,7 @@ function pick(){
 function head(){const left=due().length+ses.news.length+waiting().filter(w=>cardOf(w).due>Date.now()).length;return`<div class="top"><a class="ic" href="#heute" aria-label="Beenden">${ic('x')}</a><div class="bar"><i style="width:${ses.done/(ses.done+left||1)*100}%"></i></div><span class="mut">${left} übrig</span></div>`}
 function step(){
   const p=pick();markDay();
-  if(!p){main.innerHTML=`<div class="wrap">${head()}<div class="card"><div class="q"><h1>Klart!</h1><p>Für heute sind alle Wörter dran gewesen.</p></div><div class="row" style="justify-content:center"><a class="btn" href="${status().sent?'#prata':'#skriv'}">${status().sent?'Mit Pelle reden':'Sätze schreiben'}</a>${W.some(w=>!cardOf(w))?'<button class="btn line" id="more">5 weitere Wörter</button>':''}</div></div></div>`;
+  if(!p){main.innerHTML=`<div class="wrap">${head()}<div class="card"><div class="q"><h1>Klart!</h1><p>Für heute sind alle Wörter dran gewesen.</p></div><div class="row" style="justify-content:center"><a class="btn" href="${status().sent?'#prata':'#skriv'}">${status().sent?'Mit Pelle reden':'Sätze schreiben'}</a>${W.some(isNew)?'<button class="btn line" id="more">5 weitere Wörter</button>':''}</div></div></div>`;
     $('#more')?.addEventListener('click',()=>{ses.news=nextNew(5).map(w=>w.id);step()});return}
   const [w,m]=p;m==='new'?showNew(w):showRep(w);main.scrollIntoView();scrollTo(0,0);
 }
@@ -163,7 +172,8 @@ function showNew(w){
   lines();bindPen(main);if(S.set.autoplay)play('w:'+w.id,true);
   const add=c=>{S.cards[w.id]=c;today().n++;ses.news=ses.news.filter(x=>x!==w.id);ses.done++;save();step()};
   $('#ok').onclick=()=>add({...fresh(),due:Date.now()+6e4});
-  $('#kn').onclick=()=>add({...fresh(),st:'rev',iv:14,due:dayStart()+14*DAY,reps:1});
+  // Kennt man ein Wort schon, rückt dafür ein neues nach.
+  $('#kn').onclick=()=>{tick(w.id,true);const more=nextNew(ses.news.length+1).find(x=>!ses.news.includes(x.id));ses.news=ses.news.filter(x=>x!==w.id);if(more)ses.news.push(more.id);toast('Abgehakt. Unter „Wörter“ kannst du den Haken wieder entfernen.');step()};
 }
 const clozeOf=w=>{const f=formsOf(w).sort((a,b)=>b.length-a.length);for(const x of f){const m=w.ex?.match(new RegExp('(?<![\\p{L}])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','iu'));if(m)return{a:m[0],pre:w.ex.slice(0,m.index),post:w.ex.slice(m.index+m[0].length)}}return null};
 const small=w=>['prep','k','p','adv'].includes(w.pos); // kleine Wörter versteht man nur im Satz
@@ -200,6 +210,7 @@ const notes=(n)=>n.map(x=>`<div><b>${esc(x.bad)}</b>${x.good?` wird zu <b>${esc(
 
 /* ---------- Sätze schreiben ---------- */
 let wr=null;
+const same=x=>norm(x).replace(/\bidag\b/g,'i dag').replace(/\bimorgon\b/g,'i morgon').replace(/\bigår\b/g,'i går').replace(/\bikväll\b/g,'i kväll');
 function write(){
   drawNav('heute');const l=learned();
   if(!l.some(w=>w.ex&&w.exde)){main.innerHTML=`<div class="wrap"><div class="card"><div class="q"><h1>Erst ein paar Wörter</h1><p>Die Sätze bestehen aus Wörtern, die du schon gelernt hast.</p><a class="btn" href="#lernen">Wörter lernen</a></div></div></div>`;return}
@@ -210,7 +221,7 @@ function write(){
   <div class="card"><div class="q"><span class="tag">Schreib den Satz auf Schwedisch</span><span style="font-size:28px;font-weight:700;line-height:1.25">${esc(w.exde)}</span><span class="mut">Benutze <b lang="sv">${esc(w.sv)}</b> (${esc(shortDe(w.de))})</span></div><form id="f" class="card" style="margin:0;gap:12px">${field('a','Dein Satz')}<button class="btn">Prüfen</button></form><div id="res" class="card" style="margin:0"></div></div></div>`;
   bindKeys();$('#a').focus({preventScroll:true});
   $('#f').onsubmit=e=>{e.preventDefault();const v=$('#a').value.trim();if(!v)return;
-    const same=x=>norm(x).replace(/\bidag\b/g,'i dag').replace(/\bimorgon\b/g,'i morgon').replace(/\bigår\b/g,'i går').replace(/\bikväll\b/g,'i kväll'),ok=same(v)===same(w.ex);
+    const ok=same(v)===same(w.ex);
     const T=same(w.ex).split(' '),G=same(v).split(' '),n=ok?[]:check(v),miss=T.filter(x=>!G.includes(x)).length;
     const near=!ok&&!n.length&&uses(w,v)&&miss<=1;
     $('#res').innerHTML=`<div class="ans ${ok?'':'bad'}" role="status">${ok?'<b>Precis! Genau so.</b>':near?'<b>Das klingt gut.</b> Der Mustersatz lautet etwas anders.':'<b>Vergleiche mit dem Mustersatz.</b>'}${n.length?`<div style="margin-top:8px;display:grid;gap:4px">${notes(n)}</div>`:''}</div>
@@ -241,14 +252,23 @@ let talk=null;
 const VOICEHELP='Damit du freie Antworten anhören kannst, lade eine schwedische Stimme: iPad-Einstellungen, Bedienungshilfen, dort bei den gesprochenen Inhalten unter Stimmen „Schwedisch“ auswählen und die App neu öffnen.';
 const aiOn=()=>S.set.ai&&S.set.key;
 const aiLeft=()=>Math.max(0,S.set.limit-(S.aiUse[dayKey()]||0));
-function dayTopic(){const l=D.list.filter(d=>d.lv==='A1'||cur()==='A2'||S.set.level==='A2');const n=Object.values(S.days).filter(d=>d.talk).length-(today().talk?1:0);return l[n%l.length]}
+// Wie gut passt ein Gespräch? Es zählen die Wörter in Pelles Sätzen und in den Beispielantworten, die im Wortschatz stehen.
+let TW=null;
+function topicWords(){if(TW)return TW;const F=new Map;for(const w of W)if(!w.own)for(const f of formsOf(w)){const k=norm(f);F.has(k)||F.set(k,[]);F.get(k).push(w)}
+  TW={};for(const d of D.list){const o=new Map;for(const t of d.turns)for(const l of[t.r[0],t.m,t.def[0]]){const k=norm(l).split(' ');for(let i=0;i<k.length;i++){let n=3,h;for(;n>0&&!(h=F.get(k.slice(i,i+n).join(' ')));n--);if(h){o.set(h[0].id,h);i+=n-1}}}TW[d.id]=[...o.values()]}return TW}
+function fit(d){const l=topicWords()[d.id],v=w=>ticked(w)||cardOf(w)?.st==='rev'?1:cardOf(w)?.5:0,s=l.map(h=>Math.max(...h.map(v))),p=Math.round(s.reduce((a,b)=>a+b,0)/l.length*100);
+  return{p,n:s.filter(Boolean).length,of:l.length,c:p>=85?'hi':p>=60?'mid':'lo',t:p>=85?'Passt gut zu dir':p>=60?'Mit etwas Hilfe':'Noch viele neue Wörter',miss:l.filter((h,i)=>!s[i]).map(h=>h[0]).sort((a,b)=>LV.indexOf(a.lv)-LV.indexOf(b.lv))}}
+const fitHtml=(d,f=fit(d))=>`<span class="fit ${f.c}"><span class="fb"><i style="width:${f.p}%"></i></span><span><b>${f.t}</b>: ${f.n} von ${f.of} Wörtern kennst du</span></span>`;
+// Thema des Tages: erst noch nicht geführte Gespräche, die am besten passen, danach das, was am längsten her ist.
+const start=d=>{const r=LV.indexOf(d.lv)-rank(S.set.level);return r<0?LV.length-r:r};
+function dayTopic(){const t=today(),k=D.list.find(d=>d.id===t.tid);if(k)return k;const l=D.list.filter(okLv()),n=l.filter(d=>!S.tk[d.id]).map(d=>[fit(d).p,d]).sort((a,b)=>start(a[1])-start(b[1])||b[0]-a[0])[0]?.[1]||[...l].sort((a,b)=>S.tk[a.id].last-S.tk[b.id].last)[0];t.tid=n.id;save();return n}
 function talkHome(){
   drawNav('prata');if(talk&&!talk.over)return drawTalk();const t=dayTopic();
-  main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>Prata med Pelle</h1><p>${today().talk?'Das heutige Gespräch ist geschafft. Du kannst gern weiterreden.':`Thema heute: ${esc(t.t)}. ${esc(t.d)}`}</p><button class="btn sun" data-topic="${t.id}">Gespräch beginnen</button></div><svg viewBox="-60 -8 240 164" aria-hidden="true">${pelle(1)}</svg></div></div>
-  <div class="wrap">${aiOn()?`<p class="note" style="margin-bottom:22px">${aiLeft()?`Pelle antwortet mit KI. Heute noch ${aiLeft()} von ${S.set.limit} Nachrichten, danach geht es mit den vorbereiteten Gesprächen weiter. ${svVoice?'Seine Antworten liest dir das iPad mit seiner schwedischen Stimme vor.':VOICEHELP}`:'Das KI-Limit für heute ist erreicht. Die vorbereiteten Gespräche gehen weiter.'}</p>`:''}<h2 style="margin-bottom:14px">Anderes Thema</h2><div class="topics">${D.list.map(d=>`<button data-topic="${d.id}"><b>${esc(d.t)}</b><span class="mut">${esc(d.d)} ${d.lv}</span></button>`).join('')}</div></div>`;
+  main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>Prata med Pelle</h1><p>${today().talk?'Das heutige Gespräch ist geschafft. Du kannst gern weiterreden.':`Thema heute: ${esc(t.t)}. ${esc(t.d)}`}</p>${fitHtml(t)}<button class="btn sun" data-topic="${t.id}">Gespräch beginnen</button></div><svg viewBox="-60 -8 240 164" aria-hidden="true">${pelle(1)}</svg></div></div>
+  <div class="wrap">${aiOn()?`<p class="note" style="margin-bottom:22px">${aiLeft()?`Pelle antwortet mit KI. Heute noch ${aiLeft()} von ${S.set.limit} Nachrichten, danach geht es mit den vorbereiteten Gesprächen weiter. ${svVoice?'Seine Antworten liest dir das iPad mit seiner schwedischen Stimme vor.':VOICEHELP}`:'Das KI-Limit für heute ist erreicht. Die vorbereiteten Gespräche gehen weiter.'}</p>`:''}<h2>Alle Themen</h2><p class="mut" style="margin:6px 0 4px">Der Balken zeigt, wie viele Wörter eines Gesprächs du schon gelernt oder abgehakt hast.</p>${LV.map(l=>`<h2 class="gh" style="margin:22px 0 12px">${l}</h2><div class="topics">${D.list.filter(d=>d.lv===l).map(d=>[fit(d),d]).sort((a,b)=>b[0].p-a[0].p).map(([f,d])=>`<button data-topic="${d.id}"><b>${esc(d.t)}</b><span class="mut">${esc(d.d)}</span>${fitHtml(d,f)}${f.miss.length?`<span class="mut ms">Neu für dich: <span lang="sv">${f.miss.slice(0,4).map(w=>esc(w.sv)).join(', ')}</span>${f.miss.length>4?' und mehr':''}</span>`:''}</button>`).join('')}</div>`).join('')}</div>`;
   $$('[data-topic]').forEach(b=>b.onclick=()=>startTalk(b.dataset.topic));
 }
-function targets(){const l=learned();const s=[...l].sort((a,b)=>(cardOf(b).last||0)-(cardOf(a).last||0)).filter(w=>!['i','k','prep','adv'].includes(w.pos)&&w.ex&&(w.own||!small(w)||w.pos==='p')).slice(0,14);return s.sort(()=>Math.random()-.5).slice(0,3)}
+function targets(){const l=learned();const s=[...l].sort((a,b)=>(cardOf(b)?.last||0)-(cardOf(a)?.last||0)).filter(w=>!['i','k','prep','adv'].includes(w.pos)&&w.ex&&(w.own||!small(w)||w.pos==='p')).slice(0,14);return s.sort(()=>Math.random()-.5).slice(0,3)}
 function startTalk(id){
   const d=D.list.find(x=>x.id===id),tg=targets();
   talk={d,i:0,tries:0,log:[],words:tg.map(w=>w.id),used:[],extra:tg.filter(w=>w.pos!=='p').slice(0,2).map(w=>w.id),phase:'topic',ai:!!(aiOn()&&aiLeft()),n:0,hist:[],over:false};
@@ -278,7 +298,7 @@ function drawTalk(auto=true){
 }
 const keep=fn=>{const v=$('#a')?.value||'';fn();if($('#a'))$('#a').value=v};
 let sayNo=0;async function sayAll(ms){const n=++sayNo;for(const m of ms){if(n!==sayNo)return;const rec=m.word?find('w:'+m.word):LINE[m.sv]!==undefined;await sayLine(m);if(m===ms.at(-1))break;if(rec)await new Promise(r=>{const d=()=>{player.removeEventListener('ended',d);clearTimeout(t);r()},t=setTimeout(d,7000);player.addEventListener('ended',d)})}}
-function finish(){bot(D.sys[talk.n%2?'end2':'end1']);talk.over=true;today().talk++;markDay()}
+function finish(){bot(D.sys[talk.n%2?'end2':'end1']);talk.over=true;today().talk++;S.tk[talk.d.id]={n:(S.tk[talk.d.id]?.n||0)+1,last:Date.now()};markDay()}
 function nextTurn(){
   const T=talk;T.i++;T.tries=0;
   if(T.phase==='topic'){if(T.i<T.d.turns.length)return bot(T.d.turns[T.i].r);T.phase='words';T.i=0}
@@ -303,7 +323,7 @@ function answer(v){
 }
 async function aiAnswer(v){
   const T=talk;T.busy=true;T.hist.push({role:'user',text:v});drawTalk();
-  let r;try{const m=await import('./ai.js?v=f37c5e87');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d,words:T.words.map(i=>BY[i].sv)}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
+  let r;try{const m=await import('./ai.js?v=8106fc4f');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d,words:T.words.map(i=>BY[i].sv)}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}
   if(talk!==T)return;T.busy=false;
   if(r.error){T.hist.pop();T.log.pop();T.n--;T.log.push({w:'fix',html:esc(r.error)+' <button class="tr" id="plain" style="color:var(--lake);font-weight:600;min-height:44px">Ohne KI weiterreden</button>'});drawTalk(false);$('#a').value=v;$$('#plain').forEach(b=>b.onclick=()=>plain());return}
@@ -319,29 +339,35 @@ let fl={q:'',lv:'',th:'',st:''};
 function lex(){
   drawNav('lexikon');const ths=[...new Set(W.map(w=>w.lv+' · '+w.th))];
   main.innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h1>Wörter</h1><button class="btn" id="neu">${ic('plus')}Eigenes Wort</button></div><div class="filters"><input class="inp" id="q" type="search" placeholder="Schwedisch oder Deutsch suchen" aria-label="Suchen" value="${esc(fl.q)}">
-  <select id="fv" aria-label="Niveau"><option value="">Alle Niveaus</option>${[...LV,'Eigene'].map(l=>`<option>${l}</option>`).join('')}</select><select id="ft" aria-label="Thema"><option value="">Alle Themen</option>${ths.map(t=>`<option>${esc(t)}</option>`).join('')}</select><select id="fs" aria-label="Lernstand"><option value="">Jeder Stand</option><option value="r">Gelernt</option><option value="l">In Arbeit</option><option value="n">Noch neu</option></select></div>
-  <div class="key"><span><i class="st r"></i>gelernt</span><span><i class="st l"></i>in Arbeit</span><span><i class="st"></i>noch neu</span></div><div class="list" id="li"></div></div>`;
+  <select id="fv" aria-label="Niveau"><option value="">Alle Niveaus</option>${[...LV,'Eigene'].map(l=>`<option>${l}</option>`).join('')}</select><select id="ft" aria-label="Thema"><option value="">Alle Themen</option>${ths.map(t=>`<option>${esc(t)}</option>`).join('')}</select><select id="fs" aria-label="Lernstand"><option value="">Jeder Stand</option><option value="r">Gelernt</option><option value="k">Abgehakt</option><option value="l">In Arbeit</option><option value="n">Noch neu</option></select></div>
+  <div class="key"><span><i class="st r"></i>gelernt</span><span><i class="st l"></i>in Arbeit</span><span><i class="st"></i>noch neu</span></div><p class="mut" style="margin-top:12px">Hake ab, was du schon kennst. Diese Wörter werden nicht mehr eingeführt oder abgefragt. <span id="kc"></span></p><div class="list" id="li"></div></div>`;
   $('#fv').value=fl.lv;$('#ft').value=fl.th;$('#fs').value=fl.st;
-  const stOf=w=>{const c=cardOf(w);return!c?'n':c.st==='rev'?'r':'l'};
+  const stOf=w=>{const c=cardOf(w);return ticked(w)?'k':!c?'n':c.st==='rev'?'r':'l'};
   const go=()=>{fl={q:$('#q').value,lv:$('#fv').value,th:$('#ft').value,st:$('#fs').value};const q=fl.q.trim().toLowerCase();
-    const l=W.filter(w=>(!q||w.sv.toLowerCase().includes(q)||w.de.toLowerCase().includes(q)||formsOf(w).some(f=>f===q))&&(!fl.lv||w.lv===fl.lv)&&(!fl.th||w.lv+' · '+w.th===fl.th)&&(!fl.st||stOf(w)===fl.st));
-    $('#li').innerHTML=l.map(w=>`<a href="#ord" data-word="${esc(w.id)}">${pic(w.im)}<span><b lang="sv">${esc(full(w))}</b><span>${esc(w.de)}</span></span><i class="st ${stOf(w)}"></i></a>`).join('')||'<p class="mut" style="padding:20px 0">Dazu gibt es noch kein Wort. Mit „Eigenes Wort“ kannst du es selbst anlegen.</p>'};
+    const l=W.filter(w=>(!q||w.sv.toLowerCase().includes(q)||w.de.toLowerCase().includes(q)||formsOf(w).some(f=>f===q))&&(!fl.lv||w.lv===fl.lv)&&(!fl.th||w.lv+' · '+w.th===fl.th)&&(!fl.st||stOf(w)===fl.st||fl.st==='r'&&ticked(w)));
+    $('#li').innerHTML=l.map(w=>`<div class="li"><label class="tk"><input type="checkbox" data-tick="${esc(w.id)}" aria-label="${esc(w.sv)} kenne ich schon" ${ticked(w)?'checked':''}></label><a href="#ord" data-word="${esc(w.id)}">${pic(w.im)}<span><b lang="sv">${esc(full(w))}</b><span>${esc(w.de)}</span></span><i class="st ${ticked(w)?'r':stOf(w)}"></i></a></div>`).join('')||'<p class="mut" style="padding:20px 0">Dazu gibt es noch kein Wort. Mit „Eigenes Wort“ kannst du es selbst anlegen.</p>'};
   $('#neu').onclick=()=>ownForm({sv:!$('#li a')&&fl.q||''});
+  const cnt=()=>{const n=W.filter(ticked).length;$('#kc').textContent=n?`Abgehakt: ${n}.`:''};cnt();
+  $('#li').addEventListener('change',e=>{const id=e.target.dataset?.tick;if(!id)return;tick(id,e.target.checked);const st=stOf(BY[id]);$('.st',e.target.closest('.li')).className='st '+(st==='k'?'r':st);cnt()});
   $$('.filters>*').forEach(e=>e.addEventListener('input',go));go();
 }
 let trail=[];
 function word(id){const w=BY[id];if(!w)return;drawNav('lexikon');
-  main.innerHTML=`<div class="wrap" style="max-width:900px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">${esc(w.th)}</span></div><div class="card" style="max-width:none">${web(w)}${cardOf(w)?`<p class="mut">${cardOf(w).st==='rev'?`Nächste Wiederholung: ${new Date(cardOf(w).due).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}`:'Gerade in Arbeit'}</p>`:'<button class="btn line" id="learnit" style="justify-self:start">Jetzt lernen</button>'}${penFor(w)}${w.own?`<div class="row"><button class="btn line" id="ed">Bearbeiten</button><button class="btn line" id="rm">Löschen</button></div>`:''}</div></div>`;
+  main.innerHTML=`<div class="wrap" style="max-width:900px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">${esc(w.th)}</span></div><div class="card" style="max-width:none">${web(w)}${ticked(w)?'<p class="mut">Abgehakt: Du kennst dieses Wort schon, es wird nicht abgefragt.</p>':cardOf(w)?`<p class="mut">${cardOf(w).st==='rev'?`Nächste Wiederholung: ${new Date(cardOf(w).due).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}`:'Gerade in Arbeit'}</p>`:'<button class="btn line" id="learnit" style="justify-self:start">Jetzt lernen</button>'}<label class="tk big1"><input type="checkbox" id="tk" ${ticked(w)?'checked':''}>Kenne ich schon</label>${penFor(w)}${w.own?`<div class="row"><button class="btn line" id="ed">Bearbeiten</button><button class="btn line" id="rm">Löschen</button></div>`:''}</div></div>`;
   scrollTo(0,0);lines();bindPen(main);play('w:'+w.id,true);
+  $('#tk').onchange=e=>{tick(w.id,e.target.checked);open(w.id,true)};
   $('#ed')?.addEventListener('click',()=>ownForm(w));
-  $('#rm')?.addEventListener('click',e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Wirklich löschen?';return}delete S.own[w.id];delete S.cards[w.id];S.del[w.id]=Date.now();ownIn();save();toast('Das Wort ist gelöscht.');trail=[];location.hash='#lexikon'});
+  $('#rm')?.addEventListener('click',e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Wirklich löschen?';return}delete S.own[w.id];delete S.cards[w.id];delete S.kn[w.id];S.del[w.id]=Date.now();ownIn();save();toast('Das Wort ist gelöscht.');trail=[];location.hash='#lexikon'});
   $('#bk').onclick=()=>{trail.pop();const p=trail.pop();p?open(p):back()};
   $('#learnit')?.addEventListener('click',()=>{learnNow(w.id);open(w.id,true)});
 }
-const learnNow=id=>{S.cards[id]={...fresh(),due:Date.now()};today().n++;save();toast('Kommt gleich beim Lernen dran.')};
+const learnNow=id=>{if(S.kn[id]?.on)tick(id,false);S.cards[id]={...fresh(),due:Date.now()};today().n++;save();toast('Kommt gleich beim Lernen dran.')};
 
 /* ---------- Eigene Wörter ---------- */
-function ownIn(){W=W.filter(w=>!w.own);for(const k in BY)if(BY[k].own)delete BY[k];const l=Object.entries(S.own).map(([id,o])=>({f:'',ipa:'',im:'',ex:'',exde:'',syn:[],ant:[],rel:[],pos:'i',th:'Eigene Wörter',...o,id,lv:'Eigene',own:true}));for(const w of l)BY[w.id]=w;W.push(...l);makeOrder();initLang(l,l.map(w=>w.ex));T?.forms()}
+// Aus Texten übernommene Wörter, die inzwischen fest zum Wortschatz gehören, gehen samt Lernstand dorthin über.
+function adopt(){let n=0;for(const [id,o] of Object.entries(S.own)){if(!o.au?.startsWith('g:'))continue;const w=W.find(w=>!w.own&&w.sv===o.sv&&w.pos===o.pos);if(!w)continue;
+  if(S.cards[id]&&(!S.cards[w.id]||S.cards[w.id].last<S.cards[id].last))S.cards[w.id]=S.cards[id];if(S.kn[id]&&!S.kn[w.id])S.kn[w.id]=S.kn[id];delete S.own[id];delete S.cards[id];delete S.kn[id];S.del[id]=Date.now();n++}if(n)save()}
+function ownIn(){adopt();W=W.filter(w=>!w.own);for(const k in BY)if(BY[k].own)delete BY[k];const l=Object.entries(S.own).map(([id,o])=>({f:'',ipa:'',im:'',ex:'',exde:'',syn:[],ant:[],rel:[],pos:'i',th:'Eigene Wörter',...o,id,lv:'Eigene',own:true}));for(const w of l)BY[w.id]=w;W.push(...l);makeOrder();initLang(l,l.map(w=>w.ex));T?.forms()}
 function addOwn(o,id){if(!id){const b='eigen:'+norm(o.sv);id=b;for(let i=2;S.own[id]||S.del[id];i++)id=b+'-'+i}S.own[id]={...o,ts:Date.now()};ownIn();save();ses=null;return id}
 async function shrink(file){const u=URL.createObjectURL(file);try{const i=new Image;i.src=u;await i.decode();const m=Math.min(1,320/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*m);c.height=Math.round(i.naturalHeight*m);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.78)}finally{URL.revokeObjectURL(u)}}
 let draft=null;
@@ -384,7 +410,7 @@ function more(){
   <section class="sec"><div class="week">${wk}</div><div class="nums"><div><b>${streak()}</b>Tage in Folge</div><div><b>${known().length}</b>Wörter gelernt</div><div><b>${waiting().length}</b>in Arbeit</div><div><b>${Object.values(S.days).reduce((a,d)=>a+(d.talk||0),0)}</b>Gespräche</div></div></section>
   ${home?'':`<section class="sec"><p class="note"><b>Auf den Home-Bildschirm legen:</b> In Safari auf Teilen tippen und „Zum Home-Bildschirm“ wählen. Dann läuft die App im Vollbild und ohne Internet, und iPadOS löscht deinen Fortschritt nicht nach einigen Tagen Pause. Beginne am besten erst dort mit dem Lernen, denn Safari und die App auf dem Home-Bildschirm speichern getrennt.</p></section>`}
   <section class="sec"><h2>Lernen</h2><div class="set"><label><span class="t">Neue Wörter pro Tag</span><select id="s-n">${[4,6,8,10,15,20].map(n=>`<option ${n===s.perDay?'selected':''}>${n}</option>`).join('')}</select></label>
-  <label><span class="t">Reihenfolge<small>Normalerweise erst A1, dann A2</small></span><select id="s-l"><option value="auto">Von A1 aufwärts</option><option value="A2">Gleich mit A2 beginnen</option></select></label>
+  <label><span class="t">Reihenfolge<small>Normalerweise erst A1, dann A2, dann B1</small></span><select id="s-l"><option value="auto">Von A1 aufwärts</option><option value="A2">Gleich mit A2 beginnen</option><option value="B1">Gleich mit B1 beginnen</option></select></label>
   <label><span class="t">Aussprache automatisch abspielen</span><input type="checkbox" id="s-a" ${s.autoplay?'checked':''}></label></div></section>
   <section class="sec"><h2>Freies Gespräch mit KI</h2><p class="mut">Freiwillig. Ohne KI funktioniert alles andere genauso. Mit einem eigenen API-Schlüssel aus der <a href="https://platform.claude.com/" target="_blank" rel="noopener" style="color:var(--lake)">Claude Console</a> antwortet Pelle frei und korrigiert jeden Satz. Abgerechnet wird über das Guthaben dort.</p>
   <div class="set"><label><span class="t">KI einschalten</span><input type="checkbox" id="s-ai" ${s.ai?'checked':''}></label><div class="f"><span class="t"><label for="s-key">API-Schlüssel</label><small>Bleibt nur auf diesem Gerät und geht nur an Anthropic. Er ist in keiner Sicherung enthalten.</small></span><input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(s.key)}"></div>
@@ -395,10 +421,11 @@ function more(){
   <details class="cl" ${CL.on?'open':''}><summary>Automatisch in ein privates GitHub-Repository sichern (freiwillig)</summary><p class="mut">Dafür brauchst du ein eigenes <b>privates</b> Repository, nicht das der App, und einen Zugriffsschlüssel (Fine-grained token), der nur für dieses eine Repository gilt und bei „Contents“ lesen und schreiben darf. Der Schlüssel bleibt nur auf diesem Gerät.</p>
   <div class="set"><div class="f"><span class="t"><label for="c-r">Repository</label><small>Zum Beispiel name/mein-lernstand</small></span><input id="c-r" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(CL.repo||'')}"></div><div class="f"><span class="t"><label for="c-t">Zugriffsschlüssel</label></span><input id="c-t" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(CL.token||'')}"></div></div>
   <p class="mut" id="c-s" role="status">${cloudOn()?CL.last?'Zuletzt gesichert: '+new Date(CL.last).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'Eingerichtet, aber noch nicht gesichert.':''}${CL.err?' '+esc(CL.err):''}</p><div class="row"><button class="btn line" id="c-go">${cloudOn()?'Jetzt sichern':'Einschalten'}</button>${CL.repo?'<button class="btn line" id="c-off">Ausschalten und Schlüssel löschen</button>':''}</div></details></section>
-  <section class="sec"><h2>Über die App</h2><p class="mut">${W.length} Wörter, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die schwedischen Aufnahmen stammen von einer Computerstimme. In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></section></div>`;
+  <section class="sec"><h2>Über die App</h2><p><b>Version ${VERSION}</b></p><div class="row"><button class="btn line" id="vs">Nach neuer Version suchen</button></div><p class="mut">${W.length} Wörter, ${G.length} Grammatiklektionen, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die schwedischen Aufnahmen stammen von einer Computerstimme. In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></section></div>`;
   $('#s-l').value=s.level;$('#s-m').value=s.model;const cost=()=>{$('#cost').textContent='Pro Nachricht grob geschätzt '+MODELS.find(m=>m[0]===$('#s-m').value)[2]};cost();
   const set=(id,k,f)=>$(id).addEventListener('change',e=>{s[k]=f(e.target);save();ses=null;if(k==='model')cost();if(k==='ai'&&s.ai&&!s.key)toast('Trag noch deinen API-Schlüssel ein.')});
   set('#s-n','perDay',e=>+e.value);set('#s-l','level',e=>e.value);set('#s-a','autoplay',e=>e.checked);set('#s-ai','ai',e=>e.checked);set('#s-key','key',e=>e.value.trim());set('#s-m','model',e=>e.value);set('#s-x','limit',e=>+e.value);
+  $('#vs').onclick=async()=>{const v=await newer();v===null?toast('Keine Verbindung. Versuch es später noch einmal.'):v?location.reload():toast(`Du hast die neueste Version (${VERSION}).`)};
   $('#vt')?.addEventListener('click',()=>speak('Hej! Jag heter Pelle och jag pratar svenska.'));
   $('#c-go').onclick=async()=>{const repo=$('#c-r').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/(\.git)?\/?$/,''),token=$('#c-t').value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token)return toast('Trag Repository und Zugriffsschlüssel ein.');
     setCloud({repo,token,on:true,err:''});$('#c-go').disabled=true;$('#c-s').textContent='Wird gesichert …';const e=await cloudNow();if(e&&!CL.last)setCloud({on:false});if(location.hash==='#mehr'){more();$('.cl').open=true}toast(e||'Der Lernstand ist gesichert.')};
@@ -416,20 +443,28 @@ function cloudNow(){clearTimeout(ct);ct=0;if(!cloudOn())return Promise.resolve('
 function cloudSoon(){if(!ct&&!busyC&&cloudOn())ct=setTimeout(cloudNow,9e4)}
 addEventListener('visibilitychange',()=>{if(document.hidden&&ct)cloudNow()});
 
+/* ---------- Neue Version ---------- */
+// sw.js trägt die Kennung der veröffentlichten Fassung. null: nicht erreichbar.
+async function newer(){try{const r=await fetch('sw.js?t='+Date.now(),{cache:'no-store'}),v=(await r.text()).match(/const VER='(\w+)'/)?.[1];return v?v!==BUILD:null}catch{return null}}
+let seenAt=0;async function hint(){if(Date.now()-seenAt<6e5||!navigator.onLine)return;seenAt=Date.now();if(await newer()&&!$('#nv')){const b=document.createElement('button');b.id='nv';b.className='btn sun';b.textContent='Neue Version laden';b.onclick=()=>location.reload();document.body.append(b)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)hint()});
+
 /* ---------- Start ---------- */
-let C;
-const R={heute:home,lernen:learn,skriv:write,prata:talkHome,lexikon:lex,mehr:more,hoeren:()=>T.hoeren(),lesen:()=>T.lesen(),eigen:own,ord:()=>{const id=pend||trail.at(-1);pend=null;id?word(id):lex()}};
-function route(){const h=location.hash.slice(1)||'heute';if(h!=='ord')trail=[];++sayNo;stop();T.quiet();(R[h]||home)();if(h!=='prata')scrollTo(0,0)}
+let C,G;
+const R={grammatik:()=>GR.view(),heute:home,lernen:learn,skriv:write,prata:talkHome,lexikon:lex,mehr:more,hoeren:()=>T.hoeren(),lesen:()=>T.lesen(),eigen:own,ord:()=>{const id=pend||trail.at(-1);pend=null;id?word(id):lex()}};
+function route(){const h=location.hash.slice(1)||'heute';if(h!=='ord')trail=[];if(h!=='grammatik')GR.home();++sayNo;stop();T.quiet();(R[h]||home)();if(h!=='prata')scrollTo(0,0)}
 (async()=>{
-  try{let im;[W,D,A,C,im]=await Promise.all(['words','dialogs','audio','content','images'].map(f=>fetch(f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})));setImages(im);
+  try{let im;[W,D,A,C,G,im]=await Promise.all(['words','dialogs','audio','content','grammatik','images'].map(f=>fetch(f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})));setImages(im);
     // Kommt eine neue Fassung nur halb an, holt ein neuer Versuch den Rest.
     if(!W[0].im||typeof A._!=='object')throw 0}
   catch{main.innerHTML='<div class="wrap"><h1>Das hat nicht geklappt</h1><p>Die Wörter konnten nicht geladen werden. Prüf, ob alle Dateien hochgeladen sind, und lade die Seite neu.</p></div>';return}
   for(const w of W)BY[w.id]=w;VER=A._;delete A._;for(const k in A)if(k.startsWith('d:'))LINE[k.slice(2)]=1;
-  initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>d.turns.map(t=>t.m))]);
-  T=texte({$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,learnNow,addOwn,ownForm,full,cur,learned,LV,field,bindKeys,playBtn,W:()=>W,S:()=>S});
+  initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>d.turns.map(t=>t.m)),...G.flatMap(g=>[...g.ex,...g.o].map(e=>e[0]).concat(g.g.map(e=>e[0]+e[1]+e[2])))]);
+  T=texte({$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,learnNow,addOwn,ownForm,full,okLv,learned,LV,field,bindKeys,playBtn,W:()=>W,S:()=>S});
+  GR=grammatik({$,$$,esc,ic,pic,main,norm,formsOf,G,A,BY,play,drawNav,today,save,learned,LV,field,bindKeys,playBtn,check,notes,same,tap:T.tap,mix:T.mix,quiet:T.quiet,W:()=>W,S:()=>S});
   ownIn();addEventListener('hashchange',route);route();if(cloudOn())cloudNow().then(()=>{if(location.hash.slice(1)==='heute'||!location.hash)home()});
   navigator.storage?.persist?.().catch(()=>{});
-  for(const n of Object.keys(VER))await pack(n).catch(()=>{});
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // Der Service Worker legt alle Aufnahmen für unterwegs ab. In den Speicher kommen vorab nur Wörter und Beispielsätze.
+  for(const n of[1,2])await pack(n).catch(()=>{});
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});hint();
 })();

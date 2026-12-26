@@ -1,6 +1,6 @@
 # Schwedisch lernen
 
-Eine Web-App zum Schwedischlernen für das iPad: Wortnetz mit Synonymen, Antonymen, Beispielsätzen und Bildern, Wiederholung im richtigen Abstand in beide Richtungen, Schreiben mit dem Apple Pencil, Hörstücke, Lesetexte und ein tägliches Gespräch mit dem Roboter Pelle. Läuft ohne Server und ohne Konto, nach dem ersten Öffnen auch ohne Internet.
+Eine Web-App zum Schwedischlernen für das iPad: Wortnetz mit Synonymen, Antonymen, Beispielsätzen und Bildern, Wiederholung im richtigen Abstand in beide Richtungen, Schreiben mit dem Apple Pencil, Hörstücke, Lesetexte, eine kleine Grammatiklektion am Tag und ein tägliches Gespräch mit dem Roboter Pelle. Läuft ohne Server und ohne Konto, nach dem ersten Öffnen auch ohne Internet.
 
 ## Auf GitHub veröffentlichen
 
@@ -11,7 +11,7 @@ Eine Web-App zum Schwedischlernen für das iPad: Wortnetz mit Synonymen, Antonym
 
 ## Auf das iPad holen
 
-Die Adresse in Safari öffnen, **Teilen**, **Zum Home-Bildschirm**. Von dort starten und erst dort mit dem Lernen beginnen: Safari und die App auf dem Home-Bildschirm speichern getrennt. Beim ersten Start etwa eine Minute online bleiben, bis alles für den Offline-Betrieb geladen ist.
+Die Adresse in Safari öffnen, **Teilen**, **Zum Home-Bildschirm**. Von dort starten und erst dort mit dem Lernen beginnen: Safari und die App auf dem Home-Bildschirm speichern getrennt. Beim ersten Start einige Minuten online bleiben, bis alles für den Offline-Betrieb geladen ist.
 
 ## KI-Gespräche (freiwillig)
 
@@ -28,11 +28,15 @@ Freiwillig geht es auch automatisch. Dafür braucht es ein **zweites, privates**
 1. In der App unter **Mehr** zur Sicherheit eine Sicherung speichern.
 2. Im Repository der App **Add file**, **Upload files** antippen und alle Dateien aus dem entpackten Ordner auswählen. Gleichnamige Dateien werden ersetzt, gelöscht werden muss nichts.
 3. Warten, bis alle Dateien geladen sind, dann **Commit changes**.
-4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Etwa eine Minute online bleiben, bis die Aufnahmen für den Offline-Betrieb geladen sind.
+4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis die rund 50 MB Aufnahmen für den Offline-Betrieb geladen sind.
 
 ## Eigene Anpassungen am Wortschatz
 
 Eigene Wörter gibt man am einfachsten in der App ein: **Wörter**, **Eigenes Wort**. Sie liegen auf dem iPad und in den Sicherungen, nicht in diesem Repository.
+
+## Welche Version läuft?
+
+In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer neuen Version suchen. Ist eine da, erscheint beim Öffnen der Knopf **Neue Version laden**.
 
 ## Dateien
 
@@ -40,6 +44,7 @@ Eigene Wörter gibt man am einfachsten in der App ein: **Wörter**, **Eigenes Wo
 |---|---|
 | `index.html`, `app.css`, `app.js` | Oberfläche und Ablauf |
 | `texte.js` | Hören und Lesen |
+| `grammatik.js`, `grammatik.json` | Tägliche Grammatiklektion |
 | `pen.js` | Schreibblatt für den Apple Pencil |
 | `bild.js`, `images.json` | Bilder zu den Wörtern |
 | `lang.js` | Prüfung schwedischer Sätze ohne KI |
@@ -47,12 +52,12 @@ Eigene Wörter gibt man am einfachsten in der App ein: **Wörter**, **Eigenes Wo
 | `cloud.js` | Freiwillige Sicherung in ein privates Repository |
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
 | `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
-| `audio-1.bin` bis `audio-5.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
+| `audio-1.bin` bis `audio-6.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline-Betrieb und Home-Bildschirm |
 
 ## Quellen
 
-Die Aufnahmen wurden mit der Computerstimme [Supertonic 3](https://github.com/supertone-inc/supertonic) erzeugt. Wortschatz, Beispielsätze, Hörstücke, Lesetexte und Einteilung in A1 und A2 wurden für diese App geschrieben, sie sind keine amtliche Liste. Die Lautschrift wurde, soweit vorhanden, mit [WikiPron](https://github.com/CUNY-CL/wikipron)-Daten aus dem Wiktionary abgeglichen. Das Anthropic SDK steht unter der MIT-Lizenz.
+Die Aufnahmen wurden mit der Computerstimme [Supertonic 3](https://github.com/supertone-inc/supertonic) erzeugt. Wortschatz, Beispielsätze, Hörstücke, Lesetexte, Grammatiklektionen und die Einteilung in A1, A2 und B1 wurden für diese App geschrieben, sie sind keine amtliche Liste. Die Lautschrift wurde, soweit vorhanden, mit [WikiPron](https://github.com/CUNY-CL/wikipron)-Daten aus dem Wiktionary abgeglichen. Das Anthropic SDK steht unter der MIT-Lizenz.
 
 Die Bilder stammen aus [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) von Microsoft, die Zeichnungen zu Präpositionen, Flaggen, Zahlen und Wochentagen wurden für diese App gemacht. Lizenz der Fluent Emoji:
 
