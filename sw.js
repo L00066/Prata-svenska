@@ -1,6 +1,6 @@
 // Hält alle Dateien offline bereit. Neue Fassungen kommen von selbst an: App-Dateien werden bei jedem Start im Netz geprüft,
 // Aufnahmen tragen eine Kennung aus audio.json, die sich mit ihrem Inhalt ändert.
-const VER='f3907ad6'; // ändert sich mit jeder Fassung, damit das iPad sie bemerkt
+const VER='07be25d9'; // ändert sich mit jeder Fassung, damit das iPad sie bemerkt
 const APP='app-v1',AUDIO='audio-v1';
 const FILES=['./','index.html','app.css','app.js','lang.js','srs.js','bild.js','pen.js','texte.js','grammatik.js','felder.js','einstufung.js','cloud.js','fehler.js','wichtel.js','ai.js','aussprache.js','speech-sdk.js','words.json','dialogs.json','content.json','grammatik.json','images.json','audio.json','manifest.json','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const a=await caches.open(APP);await a.addAll(FILES.map(f=>new Request(f,{cache:'reload'})));

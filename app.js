@@ -1,19 +1,19 @@
-import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=f3907ad6';
-import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=f3907ad6';
-import {setImages,pic} from './bild.js?v=f3907ad6';
-import {penHtml,bindPen} from './pen.js?v=f3907ad6';
-import {texte} from './texte.js?v=f3907ad6';
-import {FELDER} from './felder.js?v=f3907ad6';
-import {einstufung} from './einstufung.js?v=f3907ad6';
-import {grammatik} from './grammatik.js?v=f3907ad6';
-import {fehler} from './fehler.js?v=f3907ad6';
-import {jubel} from './wichtel.js?v=f3907ad6';
-import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=f3907ad6';
+import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=07be25d9';
+import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=07be25d9';
+import {setImages,pic} from './bild.js?v=07be25d9';
+import {penHtml,bindPen} from './pen.js?v=07be25d9';
+import {texte} from './texte.js?v=07be25d9';
+import {FELDER} from './felder.js?v=07be25d9';
+import {einstufung} from './einstufung.js?v=07be25d9';
+import {grammatik} from './grammatik.js?v=07be25d9';
+import {fehler} from './fehler.js?v=07be25d9';
+import {jubel,da} from './wichtel.js?v=07be25d9';
+import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=07be25d9';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=$('#main'),nav=$('#nav');
-const KEY='svenska-v1',VERSION='3.7',BUILD=new URL(import.meta.url).searchParams.get('v');
+const KEY='svenska-v1',VERSION='3.8',BUILD=new URL(import.meta.url).searchParams.get('v');
 const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false,voice:false,dikt:false,azKey:'',azRegion:'westeurope',tomte:'ton',kurz:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},gr:{},fh:{},tk:{},test:{}};
 let FH,HT={},S=load(),W=[],BY={},D,A,LINE={},T,GR,E;
 
@@ -21,8 +21,11 @@ function merge(o){return{...structuredClone(DEF),...o,set:{...DEF.set,...(o.set|
 function load(){try{return merge(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{return structuredClone(DEF)}}
 function save(){cloudSoon();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('Der Speicher ist voll. Der Fortschritt konnte nicht gespeichert werden.')}}
 const today=()=>S.days[dayKey()]??={n:0,r:0,sent:0,talk:0};
-// Der Wichtel tanzt bei richtigen Antworten. Beim Sprechen mit Pelle bleibt er stumm, damit das Mikrofon ihn nicht hört.
-const yay=quiet=>{if(S.set.tomte!=='aus')jubel(S.set.tomte==='ton'&&!quiet)};
+// Der Wichtel feiert richtige Antworten, dabei wird die richtige Lösung k vorgelesen. Liefert true, wenn er das Vorlesen übernimmt.
+// Beim Sprechen mit Pelle bleibt er stumm, damit das Mikrofon ihn nicht hört.
+function yay(k,satz,quiet){
+  if(S.set.tomte==='aus')return false;const ton=S.set.tomte==='ton'&&!quiet,lies=!!k&&!quiet&&(ton||S.set.autoplay);if(lies)stop();jubel({ton,satz});
+  if(lies){const no=playNo;setTimeout(()=>{if(no===playNo&&da())play(k,true)},ton?520:60)}return lies}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
 
 /* ---------- Ton ---------- */
@@ -221,8 +224,7 @@ function showRep(w){
       const syn=!ok&&alt.includes(g);hint=ok||syn?2:d===1&&t.length>3?1:0;
       box=`<div class="ans ${ok||syn?'':'bad'}" role="status">${ok?'<b>Richtig!</b>':syn?`<b>Auch richtig.</b> Gesucht war „${esc(want)}“.`:`${d===1&&t.length>3?'Fast! ':''}Richtig ist <b>${diff(t,g,want)}</b>.${g?` Du hast „${esc(ans.trim())}“ geschrieben.`:''}`}</div>`}
     main.innerHTML=`<div class="wrap">${head()}<div class="card" style="max-width:860px">${box}${web(w)}<div><p class="tag" style="text-align:center;margin-bottom:8px">Wie gut wusstest du es?</p><div class="rates">${[[2,'Leicht'],[1,'Mittel'],[0,'Schwer']].map(([q,x])=>`<button data-q="${q}" class="${typed&&q===hint?'hint':''}">${x}<small>${preview(c,q)}</small></button>`).join('')}</div></div></div></div>`;
-    if(/^<div class="ans "/.test(box))yay();
-    lines();if(typed||mode==='hear')play((typed&&mode==='cloze'?'s:':'w:')+w.id,true);
+    lines();const kk=(typed&&mode==='cloze'?'s:':'w:')+w.id;if(!(/^<div class="ans "/.test(box)&&yay(kk,mode==='cloze'?w.ex:w.pos==='n'?full(w):w.sv))&&(typed||mode==='hear'))play(kk,true);
     $$('[data-q]').forEach(b=>b.onclick=()=>{S.cards[w.id]=rate(c,+b.dataset.q);today().r++;ses.done++;save();step()});
   };
   if(typed){$('#f').onsubmit=e=>{e.preventDefault();reveal($('#a').value)};bindKeys();$('#a').focus({preventScroll:true})}else $('#show').onclick=()=>reveal();
@@ -252,7 +254,7 @@ function write(){
     $('#res').innerHTML=`<div class="ans ${ok?'':'bad'}" role="status">${ok?'<b>Precis! Genau so.</b>':near?'<b>Das klingt gut.</b> Der Mustersatz lautet etwas anders.':'<b>Vergleiche mit dem Mustersatz.</b>'}${n.length?`<div style="margin-top:8px;display:grid;gap:4px">${notes(n)}</div>`:''}</div>
     <div class="ex">${playBtn('s:'+w.id)}<div><p lang="sv">${w.ex.split(' ').map(x=>G.includes(norm(x))?esc(x):`<mark>${esc(x)}</mark>`).join(' ')}</p><p class="mut">${ok?'':'Rot: fehlt bei dir oder ist anders geschrieben.'}</p></div></div>
     <div class="row">${ok||near?'':'<button class="btn line" id="re">Noch einmal</button><button class="btn line" id="fx">Ins Fehlerheft</button>'}<button class="btn" id="nx">Weiter</button></div>`;
-    if(ok)yay();play('s:'+w.id,true);$('#f .btn').disabled=true;$('#a').blur();
+    if(!(ok&&yay('s:'+w.id,w.ex)))play('s:'+w.id,true);$('#f .btn').disabled=true;$('#a').blur();
     if($('#fx'))$('#fx').onclick=e=>{FH.add({sv:w.ex,de:w.exde,me:v,note:n.map(x=>x.why),src:'Sätze schreiben'});e.target.disabled=true;e.target.textContent='Im Fehlerheft'};
     if($('#re'))$('#re').onclick=()=>{$('#res').innerHTML='';$('#f .btn').disabled=false;$('#a').value='';$('#a').focus()};
     $('#nx').onclick=()=>{S.seen[w.id]=(S.seen[w.id]||0)+1;today().sent++;markDay();if(sentN()===sentGoal()){toast('Sätze geschafft!');location.hash=status().talk?'#heute':'#prata'}else write()};
@@ -351,19 +353,19 @@ function answer(v){
   }else{
     const w=BY[T.extra[T.i]],has=uses(w,v),sent=norm(v).split(' ').length>=3&&hasVerb(v);
     if((!has||!sent)&&T.tries<1){T.tries++;bot(D.sys[has?'short':'wordno']);T.log.push({w:'fix',good:1,say:[['Zum Beispiel:','de'],[w.ex,'sv']],html:`Zum Beispiel: <b lang="sv">${esc(w.ex)}</b>`})}
-    else{if(has&&sent&&!n.length)T.log.push({w:'fix',good:1,html:'Diesen Satz verstehe ich gut.'}),yay(T.voice);nextTurn()}
+    else{if(has&&sent&&!n.length)T.log.push({w:'fix',good:1,html:'Diesen Satz verstehe ich gut.'}),yay('','',T.voice);nextTurn()}
   }
   drawTalk();
 }
 async function aiAnswer(v){
   const T=talk;T.busy=true;T.hist.push({role:'user',text:v});drawTalk();
-  let r;try{const m=await import('./ai.js?v=f3907ad6');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d,words:T.words.map(i=>BY[i].sv),spoken:T.voice}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
+  let r;try{const m=await import('./ai.js?v=07be25d9');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d,words:T.words.map(i=>BY[i].sv),spoken:T.voice}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}
   if(talk!==T)return;T.busy=false;if(!r.error&&r.corrected)T.log.findLast(m=>m.w==='me').corr=r.corrected;
   if(r.error){T.hist.pop();T.log.pop();T.n--;T.log.push({w:'fix',html:esc(r.error)+' <button class="tr" id="plain" style="color:var(--lake);font-weight:600;min-height:44px">Ohne KI weiterreden</button>'});if(T.voice)Object.assign(V,{pr:null,text:v,st:V.dict?'idle':'check',msg:''});drawTalk(false);if($('#a'))$('#a').value=v;$$('#plain').forEach(b=>b.onclick=()=>plain());return}
   if(r.corrected&&norm(r.corrected)!==norm(v)||r.notes.length)T.log.push({w:'fix',say:[...(r.corrected&&norm(r.corrected)!==norm(v)?[['Besser:','de'],[r.corrected,'sv']]:[]),...r.notes.flatMap(parts)],html:(r.corrected&&norm(r.corrected)!==norm(v)?`<div>Besser: <b lang="sv">${esc(r.corrected)}</b></div>`:'')+r.notes.map(n=>`<div>${esc(n)}</div>`).join('')});
   if(T.log.at(-1).w==='fix'&&r.practice?.sv)T.log.at(-1).fh=FH.add({sv:r.practice.sv,de:r.practice.de,me:v,note:r.notes,src:'Gespräch'});
-  if(T.log.at(-1).w!=='fix')T.log.push({w:'fix',good:1,say:[['Bra!','sv']],html:'Richtig, daran gibt es nichts zu verbessern.'}),yay(T.voice);
+  if(T.log.at(-1).w!=='fix')T.log.push({w:'fix',good:1,say:[['Bra!','sv']],html:'Richtig, daran gibt es nichts zu verbessern.'}),yay('','',T.voice);
   T.hist.push({role:'assistant',text:r.sv});bot([r.sv,r.de]);
   if(T.n>=(T.short?3:10)){finish()}else if(!aiLeft()){if(T.n>=(T.short?2:4))finish();else return plain()}
   drawTalk();
@@ -371,7 +373,7 @@ async function aiAnswer(v){
 // Prüft einen geschriebenen Satz mit KI. Ohne KI oder ohne Kontingent kommt null zurück.
 async function judge({model:target,...o}){
   if(!aiOn()||!aiLeft()||!navigator.onLine)return null;
-  let r;try{const m=await import('./ai.js?v=f3907ad6');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
+  let r;try{const m=await import('./ai.js?v=07be25d9');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}return r}
 function plain(){const T=talk;T.ai=false;T.phase='topic';T.i=0;T.tries=0;bot(T.d.turns[0].r);drawTalk()}
 
@@ -433,7 +435,7 @@ function vDraw(){
 }
 
 /* Aussprache mit Azure Speech, freiwillig */
-const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=f3907ad6'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
+const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=07be25d9'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
 let actx=null;const audio=()=>{if(!actx||actx.state==='closed'){const C=window.AudioContext||window.webkitAudioContext;try{actx=new C({sampleRate:16000})}catch{actx=new C()}}if(actx.state!=='running')actx.resume().catch(()=>{});return actx};
 const weak=p=>p?p.words.filter(w=>w.s<70).sort((a,b)=>a.s-b.s).slice(0,2):[];
 const prHtml=(m,i,T)=>`<div class="pr"><b>Aussprache: ${m.pr.score} von 100</b><div class="chips">${m.pr.words.map(w=>`<button lang="sv" class="chip ${w.s>=80?'hi':w.s>=60?'':'lo'}" data-pw="${esc(w.w)}" aria-label="${esc(w.w)}, ${w.s} von 100, anhören">${esc(w.w)} <small>${w.s}</small></button>`).join('')}</div>${T.over||!T.voice||!azOn()?'':`<button class="tr" data-pp="${i}">${m.corr&&norm(m.corr)!==norm(m.sv)?'Verbesserten Satz':'Satz'} nachsprechen</button>`}</div>`;
@@ -575,7 +577,7 @@ function more(){
   <section class="sec"><h2>Lernen</h2><div class="set"><label><span class="t">Umfang pro Tag<small>Auf der Seite Heute kannst du jeden Tag wechseln</small></span><select id="s-kz"><option value="">Ganzer Tag</option><option value="1" ${s.kurz?'selected':''}>Kurzer Tag, etwa 10 Minuten</option></select></label><label><span class="t">Neue Wörter pro Tag</span><select id="s-n">${[4,6,8,10,15,20].map(n=>`<option ${n===s.perDay?'selected':''}>${n}</option>`).join('')}</select></label>
   <label><span class="t">Reihenfolge<small>Normalerweise erst A1, dann A2, dann B1</small></span><select id="s-l"><option value="auto">Von A1 aufwärts</option><option value="A2">Gleich mit A2 beginnen</option><option value="B1">Gleich mit B1 beginnen</option></select></label>
   <label><span class="t">Aussprache automatisch abspielen</span><input type="checkbox" id="s-a" ${s.autoplay?'checked':''}></label>
-  <label><span class="t">Wichtel bei richtigen Antworten<small>Ein Tomte tanzt und jubelt</small></span><select id="s-t">${[['ton','Mit Ton'],['leise','Ohne Ton'],['aus','Aus']].map(([v,t])=>`<option value="${v}" ${s.tomte===v?'selected':''}>${t}</option>`).join('')}</select></label></div></section>
+  <label><span class="t">Wichtel bei richtigen Antworten<small>Ein Tomte tanzt, purzelt oder fährt vorbei, und die Lösung wird vorgelesen</small></span><select id="s-t">${[['ton','Mit Ton'],['leise','Ohne Ton'],['aus','Aus']].map(([v,t])=>`<option value="${v}" ${s.tomte===v?'selected':''}>${t}</option>`).join('')}</select></label></div></section>
   <section class="sec"><h2>Einstufungstest</h2><p class="mut">Finde schnell heraus, was du schon kannst, damit du es nicht noch einmal lernen musst.</p><div class="row"><a class="btn line" href="#test">Wörter testen</a>${S.test.g?`<span class="mut">Grammatik: erledigt am ${new Date(S.test.g).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</span>`:'<a class="btn line" href="#gtest">Grammatik testen</a>'}</div></section>
   <section class="sec"><h2>Freies Gespräch mit KI</h2><p class="mut">Freiwillig. Ohne KI funktioniert alles andere genauso. Mit einem eigenen API-Schlüssel aus der <a href="https://platform.claude.com/" target="_blank" rel="noopener" style="color:var(--lake)">Claude Console</a> antwortet Pelle frei und korrigiert jeden Satz. Abgerechnet wird über das Guthaben dort.</p>
   <div class="set"><label><span class="t">KI einschalten</span><input type="checkbox" id="s-ai" ${s.ai?'checked':''}></label><div class="f"><span class="t"><label for="s-key">API-Schlüssel</label><small>Bleibt nur auf diesem Gerät und geht nur an Anthropic. Er ist in keiner Sicherung enthalten.</small></span><input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(s.key)}"></div>
@@ -592,7 +594,7 @@ function more(){
   <section class="sec"><h2>Über die App</h2><p><b>Version ${VERSION}</b></p><div class="row"><button class="btn line" id="vs">Nach neuer Version suchen</button></div><p class="mut">${W.length} Wörter, ${G.length} Grammatiklektionen, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die schwedischen Aufnahmen stammen von einer Computerstimme. In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></section></div>`;
   $('#s-l').value=s.level;$('#s-m').value=s.model;const cost=()=>{$('#cost').textContent='Pro Nachricht grob geschätzt '+MODELS.find(m=>m[0]===$('#s-m').value)[2]};cost();
   const set=(id,k,f)=>$(id).addEventListener('change',e=>{s[k]=f(e.target);save();ses=null;if(k==='model')cost();if(k==='ai'&&s.ai&&!s.key)toast('Trag noch deinen API-Schlüssel ein.')});
-  set('#s-n','perDay',e=>+e.value);set('#s-l','level',e=>e.value);set('#s-a','autoplay',e=>e.checked);set('#s-kz','kurz',e=>!!e.value);set('#s-t','tomte',e=>e.value);$('#s-t').addEventListener('change',()=>yay());set('#s-ai','ai',e=>e.checked);set('#s-key','key',e=>e.value.trim());set('#s-m','model',e=>e.value);set('#s-x','limit',e=>+e.value);set('#s-az','azKey',e=>e.value.trim());set('#s-rg','azRegion',e=>e.value);
+  set('#s-n','perDay',e=>+e.value);set('#s-l','level',e=>e.value);set('#s-a','autoplay',e=>e.checked);set('#s-kz','kurz',e=>!!e.value);set('#s-t','tomte',e=>e.value);$('#s-t').addEventListener('change',()=>yay('m:Hej! Jag heter Tomte.','Hej! Jag heter Tomte.'));set('#s-ai','ai',e=>e.checked);set('#s-key','key',e=>e.value.trim());set('#s-m','model',e=>e.value);set('#s-x','limit',e=>+e.value);set('#s-az','azKey',e=>e.value.trim());set('#s-rg','azRegion',e=>e.value);
   $('#s-pb').onclick=async e=>{const b=e.currentTarget;if(!s.azKey)return toast('Trag zuerst den Schlüssel ein.');b.disabled=true;b.textContent='Wird getestet …';let ok=false;try{ok=await(await azLib()).probe(azKey())}catch{}b.disabled=false;b.textContent='Verbindung testen';toast(ok?'Die Verbindung zu Azure steht.':'Azure antwortet nicht. Prüf Internet, Schlüssel und Region.')};
   $('#vs').onclick=async()=>{const v=await newer();v===null?toast('Keine Verbindung. Versuch es später noch einmal.'):v?location.reload():toast(`Du hast die neueste Version (${VERSION}).`)};
   $('#vt')?.addEventListener('click',()=>speak('Hej! Jag heter Pelle och jag pratar svenska.'));

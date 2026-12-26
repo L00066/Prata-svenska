@@ -79,7 +79,7 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `texte.js` | Hören und Lesen |
 | `grammatik.js`, `grammatik.json` | Tägliche Grammatiklektion |
 | `fehler.js` | Fehlerheft |
-| `wichtel.js` | Tanzender Tomte bei richtigen Antworten, unter **Mehr** abschaltbar |
+| `wichtel.js` | Tomte bei richtigen Antworten: tanzt, macht Purzelbäume oder fährt Auto und Fahrrad, unter **Mehr** abschaltbar |
 | `felder.js` | Themenfelder der Wörteransicht |
 | `einstufung.js` | Einstufungstest für Wörter und Grammatik |
 | `pen.js` | Schreibblatt für den Apple Pencil |

@@ -1,7 +1,7 @@
 // Freiwillige Prüfung der Aussprache mit Azure Speech. Wird nur geladen, wenn unter Mehr ein Schlüssel eingetragen ist.
 // Erst wird die Aufnahme in Text umgewandelt, danach dieselbe Aufnahme Wort für Wort mit diesem Text verglichen.
 const RATE=16000;
-async function sdk(){if(!window.SpeechSDK)await import('./speech-sdk.js?v=f3907ad6');const K=window.SpeechSDK;K.Recognizer.enableTelemetry(false);return K}
+async function sdk(){if(!window.SpeechSDK)await import('./speech-sdk.js?v=07be25d9');const K=window.SpeechSDK;K.Recognizer.enableTelemetry(false);return K}
 function recognizer(K,{key,region},pause){
   const c=K.SpeechConfig.fromSubscription(key,region),P=K.PropertyId;c.speechRecognitionLanguage='sv-SE';
   c.setProperty(P.Speech_SegmentationSilenceTimeoutMs,String(pause));c.setProperty(P.SpeechServiceConnection_InitialSilenceTimeoutMs,'9000');
