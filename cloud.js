@@ -16,9 +16,9 @@ const max=(a,b)=>{const o={...a};for(const k in b)o[k]=typeof b[k]==='number'?Ma
 // Führt zwei Lernstände zusammen: je Karte zählt der neuere Stand.
 export function mergeState(a,b){
   const newer=(x={},y={},t)=>{const o={...x};for(const k in y)if(!o[k]||(y[k][t]||0)>(o[k][t]||0))o[k]=y[k];return o};
-  const o={...a,cards:newer(a.cards,b.cards,'last'),own:newer(a.own,b.own,'ts'),hoer:newer(a.hoer,b.hoer,'last'),les:newer(a.les,b.les,'last'),seen:max(a.seen,b.seen),del:max(a.del,b.del),days:{...a.days}};
+  const o={...a,cards:newer(a.cards,b.cards,'last'),own:newer(a.own,b.own,'ts'),hoer:newer(a.hoer,b.hoer,'last'),les:newer(a.les,b.les,'last'),kn:newer(a.kn,b.kn,'last'),gram:newer(a.gram,b.gram,'last'),tk:newer(a.tk,b.tk,'last'),seen:max(a.seen,b.seen),del:max(a.del,b.del),days:{...a.days}};
   for(const k in b.days||{})o.days[k]=max(o.days[k]||{},b.days[k]);
-  for(const k in o.del)if(!o.own[k]||o.own[k].ts<=o.del[k]){delete o.own[k];delete o.cards[k]}
+  for(const k in o.del)if(!o.own[k]||o.own[k].ts<=o.del[k]){delete o.own[k];delete o.cards[k];delete o.kn[k]}
   return o;
 }
 const b64=s=>{const u=new TextEncoder().encode(s);let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)};
