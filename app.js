@@ -1,17 +1,19 @@
-import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=8106fc4f';
-import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=8106fc4f';
-import {setImages,pic} from './bild.js?v=8106fc4f';
-import {penHtml,bindPen} from './pen.js?v=8106fc4f';
-import {texte} from './texte.js?v=8106fc4f';
-import {grammatik} from './grammatik.js?v=8106fc4f';
-import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=8106fc4f';
+import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=96ae2709';
+import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=96ae2709';
+import {setImages,pic} from './bild.js?v=96ae2709';
+import {penHtml,bindPen} from './pen.js?v=96ae2709';
+import {texte} from './texte.js?v=96ae2709';
+import {FELDER} from './felder.js?v=96ae2709';
+import {einstufung} from './einstufung.js?v=96ae2709';
+import {grammatik} from './grammatik.js?v=96ae2709';
+import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=96ae2709';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=$('#main'),nav=$('#nav');
-const KEY='svenska-v1',VERSION='3.0',BUILD=new URL(import.meta.url).searchParams.get('v');
-const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},tk:{}};
-let S=load(),W=[],BY={},D,A,LINE={},T,GR;
+const KEY='svenska-v1',VERSION='3.2',BUILD=new URL(import.meta.url).searchParams.get('v');
+const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},tk:{},test:{}};
+let S=load(),W=[],BY={},D,A,LINE={},T,GR,E;
 
 function merge(o){return{...structuredClone(DEF),...o,set:{...DEF.set,...(o.set||{})}}}
 function load(){try{return merge(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{return structuredClone(DEF)}}
@@ -90,7 +92,10 @@ function nextNew(n){
   return f.slice(0,n);
 }
 const leftNew=()=>Math.max(0,Math.min(S.set.perDay-today().n,W.filter(isNew).length));
-const cur=()=>{const n=ORDER.length&&nextNew(W.length).find(w=>!w.own);return n?n.lv:LV.at(-1)};
+// Fehlen auf einem Niveau nur noch einzelne Wörter, gilt schon das nächste.
+const cur=()=>{const n=ORDER.length&&nextNew(W.length).find(w=>!w.own);if(!n)return LV.at(-1);let i=LV.indexOf(n.lv);
+  while(i<LV.length-1){const l=W.filter(w=>w.lv===LV[i]);if(l.filter(w=>!isNew(w)).length<l.length*.8)break;i++}return LV[i]};
+const FN=Object.fromEntries(FELDER.map(f=>[f[0],f[1]])),feld=w=>FN[w.tf]||'Eigene Wörter';
 const okLv=()=>{const m=Math.max(rank(cur()),rank(S.set.level));return t=>LV.indexOf(t.lv)<=m};
 const cardsDone=()=>!due().length&&!waiting().length&&!leftNew();
 const sentGoal=()=>Math.min(3,learned().length);
@@ -112,7 +117,7 @@ function home(){
   const go=!s.cards?['#lernen',first?'Los geht’s':'Weiterlernen']:!s.sent?['#skriv','Sätze schreiben']:!s.talk?['#prata','Mit Pelle reden']:!t.g?['#grammatik','Zur Grammatik']:!t.h?['#hoeren','Audio des Tages hören']:['#lexikon','Wörter ansehen'];
   const step=(done,i,h,p,a,b)=>`<li class="${done?'done':''}"><span class="dot">${ic(done?'ok':i)}</span><div><h3>${h}</h3><p>${p}</p></div><a class="btn line" href="${a}">${b}</a></li>`;
   main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>${all?'Bra jobbat!':new Date().getHours()<11?'God morgon!':new Date().getHours()<18?'Hej!':'God kväll!'}</h1><p>${line}</p>${st?`<span class="streak">${st} ${st===1?'Tag':'Tage'} in Folge</span>`:''}<a class="btn sun" href="${go[0]}">${go[1]}</a></div>${scene}</div></div>
-  <div class="wrap"><ul class="steps">
+  <div class="wrap">${E.offer()}<ul class="steps">
   ${step(s.cards,'card','Wörter lernen und wiederholen',s.cards?`Heute ${t.n} neu, ${t.r} Antworten`:[d?`${d} zu wiederholen`:'',n?`${n} neue Wörter`:''].filter(Boolean).join(', '),'#lernen',s.cards?'Mehr üben':'Lernen')}
   ${step(s.sent,'pen','Ganze Sätze schreiben',first?'Kommt nach den ersten Wörtern':`${Math.min(t.sent,sentGoal())} von ${sentGoal()} Sätzen`,'#skriv','Schreiben')}
   ${step(s.talk,'talk','Gespräch mit Pelle',t.talk?`${t.talk} heute geführt`:'Jeden Tag ein Gespräch','#prata','Reden')}
@@ -123,6 +128,7 @@ function home(){
   </ul></section><section class="sec"><h2>Dein Wortschatz</h2>${[...LV,...W.some(w=>w.own)?['Eigene']:[]].map(l=>{const a=W.filter(w=>w.lv===l),r=a.filter(w=>ticked(w)||cardOf(w)?.st==='rev').length,le=a.filter(w=>!ticked(w)&&cardOf(w)?.st==='learn').length;
    return`<div class="lv"><div class="row" style="justify-content:space-between"><b>${l}</b><span class="mut">${r+le} von ${a.length} Wörtern gelernt oder begonnen</span></div><div class="bar"><i style="width:${r/a.length*100}%"></i><i style="width:${le/a.length*100}%"></i></div></div>`}).join('')}
    <p class="mut">Zuerst kommen deine eigenen Wörter und alle aus ${LV[rank(S.set.level)]}, danach die nächsten Niveaus.</p></section></div>`;
+  $('#e-x')?.addEventListener('click',()=>{S.test.x=Date.now();save();home();toast('Den Test findest du weiter unter „Mehr“.')});
 }
 
 /* ---------- Wortnetz ---------- */
@@ -168,20 +174,20 @@ function step(){
 }
 const penFor=w=>penHtml(esc(w.ex||full(w)),esc(w.ex?w.exde:w.de),w.ex?'Satz mit dem Apple Pencil schreiben':'Wort mit dem Apple Pencil schreiben');
 function showNew(w){
-  main.innerHTML=`<div class="wrap">${head()}<div class="card" style="max-width:860px"><p class="tag" style="text-align:center">Neues Wort aus „${esc(w.th)}“</p>${web(w)}${penFor(w)}<div class="row" style="justify-content:center"><button class="btn" id="ok">Merken</button><button class="btn line" id="kn">Kenne ich schon</button></div></div></div>`;
+  main.innerHTML=`<div class="wrap">${head()}<div class="card" style="max-width:860px"><p class="tag" style="text-align:center">Neues Wort aus „${esc(feld(w))}“</p>${web(w)}${penFor(w)}<div class="row" style="justify-content:center"><button class="btn" id="ok">Merken</button><button class="btn line" id="kn">Kenne ich schon</button></div></div></div>`;
   lines();bindPen(main);if(S.set.autoplay)play('w:'+w.id,true);
   const add=c=>{S.cards[w.id]=c;today().n++;ses.news=ses.news.filter(x=>x!==w.id);ses.done++;save();step()};
   $('#ok').onclick=()=>add({...fresh(),due:Date.now()+6e4});
   // Kennt man ein Wort schon, rückt dafür ein neues nach.
-  $('#kn').onclick=()=>{tick(w.id,true);const more=nextNew(ses.news.length+1).find(x=>!ses.news.includes(x.id));ses.news=ses.news.filter(x=>x!==w.id);if(more)ses.news.push(more.id);toast('Abgehakt. Unter „Wörter“ kannst du den Haken wieder entfernen.');step()};
+  $('#kn').onclick=()=>{tick(w.id,true);const more=nextNew(ses.news.length+1).find(x=>!ses.news.includes(x.id));ses.news=ses.news.filter(x=>x!==w.id);if(more)ses.news.push(more.id);toast('Abgehakt. Unter „Wörter“ kannst du den Haken aufklappen und wieder entfernen.');step()};
 }
 const clozeOf=w=>{const f=formsOf(w).sort((a,b)=>b.length-a.length);for(const x of f){const m=w.ex?.match(new RegExp('(?<![\\p{L}])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','iu'));if(m)return{a:m[0],pre:w.ex.slice(0,m.index),post:w.ex.slice(m.index+m[0].length)}}return null};
 const small=w=>['prep','k','p','adv'].includes(w.pos); // kleine Wörter versteht man nur im Satz
 const senses=w=>w.de.toLowerCase().replace(/\([^)]*\)/g,'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
 function showRep(w){
-  const c=cardOf(w),cl=clozeOf(w),rv=c.rv??c.reps;
-  // Neue und vergessene Wörter: erst Schwedisch nach Deutsch, dann Deutsch nach Schwedisch. Danach wechselt die Richtung bei jeder Wiederholung.
-  let mode=c.st==='learn'?(c.step?small(w)?'cloze':'type':'see'):['type','see','cloze','hear'][rv%4];
+  const c=cardOf(w),cl=clozeOf(w),rv=c.rv??(c.st==='rev'?c.reps:-1);
+  // Neue Wörter zuerst Schwedisch nach Deutsch, danach wechselt die Richtung nach jeder gewussten Abfrage. Nach „Schwer“ kommt dieselbe Richtung noch einmal.
+  let mode=rv<0?'see':['type','see','cloze','hear'][rv%4];if(mode==='type'&&small(w))mode='cloze';
   if(mode==='cloze'&&!cl)mode='type';if(mode==='hear'&&!find('w:'+w.id))mode='see';
   const typed=mode==='type'||mode==='cloze',want=mode==='cloze'?cl.a:w.sv;
   const Q={see:()=>`<span class="tag">Schwedisch → Deutsch: Was heißt das?</span><span class="big" lang="sv">${esc(full(w))}</span>${w.ipa?`<span class="ipa">[${esc(w.ipa)}]</span>`:''}${playBtn('w:'+w.id)}`,
@@ -194,11 +200,11 @@ function showRep(w){
     let hint=2,box='';
     if(typed){
       const g=norm(ans).replace(/^(en|ett|att) /,''),t=norm(want),alt=mode==='type'?[...w.syn.map(x=>norm(BY[x[0]]?.sv||x[0])),...W.filter(x=>x!==w&&x.pos===w.pos&&senses(x).some(d=>senses(w).includes(d))).map(x=>norm(x.sv))]:[],d=dist(g,t),ok=g===t;
-      const syn=!ok&&alt.includes(g);hint=ok?2:syn?2:d===1&&t.length>3?1:0;
+      const syn=!ok&&alt.includes(g);hint=ok||syn?2:d===1&&t.length>3?1:0;
       box=`<div class="ans ${ok||syn?'':'bad'}" role="status">${ok?'<b>Richtig!</b>':syn?`<b>Auch richtig.</b> Gesucht war „${esc(want)}“.`:`${d===1&&t.length>3?'Fast! ':''}Richtig ist <b>${diff(t,g,want)}</b>.${g?` Du hast „${esc(ans.trim())}“ geschrieben.`:''}`}</div>`}
-    main.innerHTML=`<div class="wrap">${head()}<div class="card" style="max-width:860px">${box}${web(w)}<div><p class="tag" style="text-align:center;margin-bottom:8px">Wie gut wusstest du es?</p><div class="rates">${['Nochmal','Schwer','Gut','Leicht'].map((x,q)=>`<button data-q="${q}" class="${typed&&q===hint?'hint':''}">${x}<small>${preview(c,q)}</small></button>`).join('')}</div></div></div></div>`;
+    main.innerHTML=`<div class="wrap">${head()}<div class="card" style="max-width:860px">${box}${web(w)}<div><p class="tag" style="text-align:center;margin-bottom:8px">Wie gut wusstest du es?</p><div class="rates">${[[2,'Leicht'],[1,'Mittel'],[0,'Schwer']].map(([q,x])=>`<button data-q="${q}" class="${typed&&q===hint?'hint':''}">${x}<small>${preview(c,q)}</small></button>`).join('')}</div></div></div></div>`;
     lines();if(typed||mode==='hear')play((typed&&mode==='cloze'?'s:':'w:')+w.id,true);
-    $$('[data-q]').forEach(b=>b.onclick=()=>{S.cards[w.id]={...rate(c,+b.dataset.q),rv:c.st==='rev'?rv+1:c.rv??0};today().r++;ses.done++;save();step()});
+    $$('[data-q]').forEach(b=>b.onclick=()=>{S.cards[w.id]=rate(c,+b.dataset.q);today().r++;ses.done++;save();step()});
   };
   if(typed){$('#f').onsubmit=e=>{e.preventDefault();reveal($('#a').value)};bindKeys();$('#a').focus({preventScroll:true})}else $('#show').onclick=()=>reveal();
 }
@@ -323,7 +329,7 @@ function answer(v){
 }
 async function aiAnswer(v){
   const T=talk;T.busy=true;T.hist.push({role:'user',text:v});drawTalk();
-  let r;try{const m=await import('./ai.js?v=8106fc4f');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d,words:T.words.map(i=>BY[i].sv)}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
+  let r;try{const m=await import('./ai.js?v=96ae2709');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d,words:T.words.map(i=>BY[i].sv)}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}
   if(talk!==T)return;T.busy=false;
   if(r.error){T.hist.pop();T.log.pop();T.n--;T.log.push({w:'fix',html:esc(r.error)+' <button class="tr" id="plain" style="color:var(--lake);font-weight:600;min-height:44px">Ohne KI weiterreden</button>'});drawTalk(false);$('#a').value=v;$$('#plain').forEach(b=>b.onclick=()=>plain());return}
@@ -335,27 +341,43 @@ async function aiAnswer(v){
 function plain(){const T=talk;T.ai=false;T.phase='topic';T.i=0;T.tries=0;bot(T.d.turns[0].r);drawTalk()}
 
 /* ---------- Wörter ---------- */
-let fl={q:'',lv:'',th:'',st:''};
-function lex(){
-  drawNav('lexikon');const ths=[...new Set(W.map(w=>w.lv+' · '+w.th))];
-  main.innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h1>Wörter</h1><button class="btn" id="neu">${ic('plus')}Eigenes Wort</button></div><div class="filters"><input class="inp" id="q" type="search" placeholder="Schwedisch oder Deutsch suchen" aria-label="Suchen" value="${esc(fl.q)}">
-  <select id="fv" aria-label="Niveau"><option value="">Alle Niveaus</option>${[...LV,'Eigene'].map(l=>`<option>${l}</option>`).join('')}</select><select id="ft" aria-label="Thema"><option value="">Alle Themen</option>${ths.map(t=>`<option>${esc(t)}</option>`).join('')}</select><select id="fs" aria-label="Lernstand"><option value="">Jeder Stand</option><option value="r">Gelernt</option><option value="k">Abgehakt</option><option value="l">In Arbeit</option><option value="n">Noch neu</option></select></div>
-  <div class="key"><span><i class="st r"></i>gelernt</span><span><i class="st l"></i>in Arbeit</span><span><i class="st"></i>noch neu</span></div><p class="mut" style="margin-top:12px">Hake ab, was du schon kennst. Diese Wörter werden nicht mehr eingeführt oder abgefragt. <span id="kc"></span></p><div class="list" id="li"></div></div>`;
-  $('#fv').value=fl.lv;$('#ft').value=fl.th;$('#fs').value=fl.st;
-  const stOf=w=>{const c=cardOf(w);return ticked(w)?'k':!c?'n':c.st==='rev'?'r':'l'};
-  const go=()=>{fl={q:$('#q').value,lv:$('#fv').value,th:$('#ft').value,st:$('#fs').value};const q=fl.q.trim().toLowerCase();
-    const l=W.filter(w=>(!q||w.sv.toLowerCase().includes(q)||w.de.toLowerCase().includes(q)||formsOf(w).some(f=>f===q))&&(!fl.lv||w.lv===fl.lv)&&(!fl.th||w.lv+' · '+w.th===fl.th)&&(!fl.st||stOf(w)===fl.st||fl.st==='r'&&ticked(w)));
-    $('#li').innerHTML=l.map(w=>`<div class="li"><label class="tk"><input type="checkbox" data-tick="${esc(w.id)}" aria-label="${esc(w.sv)} kenne ich schon" ${ticked(w)?'checked':''}></label><a href="#ord" data-word="${esc(w.id)}">${pic(w.im)}<span><b lang="sv">${esc(full(w))}</b><span>${esc(w.de)}</span></span><i class="st ${ticked(w)?'r':stOf(w)}"></i></a></div>`).join('')||'<p class="mut" style="padding:20px 0">Dazu gibt es noch kein Wort. Mit „Eigenes Wort“ kannst du es selbst anlegen.</p>'};
-  $('#neu').onclick=()=>ownForm({sv:!$('#li a')&&fl.q||''});
-  const cnt=()=>{const n=W.filter(ticked).length;$('#kc').textContent=n?`Abgehakt: ${n}.`:''};cnt();
-  $('#li').addEventListener('change',e=>{const id=e.target.dataset?.tick;if(!id)return;tick(id,e.target.checked);const st=stOf(BY[id]);$('.st',e.target.closest('.li')).className='st '+(st==='k'?'r':st);cnt()});
+const stOf=w=>{const c=cardOf(w);return ticked(w)?'k':!c?'n':c.st==='rev'?'r':'l'};
+let fl={q:'',lv:'',st:''},ff={lv:'',st:''},unfold=null;
+const NIV=[...LV,'Eigene'],lvSel=(v,own)=>`<select id="fv" aria-label="Niveau"><option value="">Alle Niveaus</option>${(own?NIV:LV).map(l=>`<option ${l===v?'selected':''}>${l}</option>`).join('')}</select>`;
+const stSel=v=>`<select id="fs" aria-label="Lernstand">${[['','Jeder Stand'],['r','Gelernt'],['k','Abgehakt'],['l','In Arbeit'],['n','Noch neu']].map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select>`;
+const fits=(w,f)=>(!f.lv||w.lv===f.lv)&&(!f.st||stOf(w)===f.st||f.st==='r'&&ticked(w));
+// Ist ein Wort abgehakt, klappt das Kästchen zu einem Zeichen zusammen. Entfernen lässt sich der Haken erst nach dem Aufklappen.
+const li=w=>{const on=ticked(w),id=esc(w.id),o=on&&unfold===w.id;return`<div class="li" data-li="${id}">${on?`<button class="tk fold" data-fold="${id}" aria-expanded="${o}" aria-label="${esc(w.sv)}: abgehakt, Haken aufklappen"><i>${ic('ok')}</i></button>`:`<label class="tk"><input type="checkbox" data-tick="${id}" aria-label="${esc(w.sv)} kenne ich schon"></label>`}<a href="#ord" data-word="${id}">${pic(w.im)}<span><b lang="sv">${esc(full(w))}</b><span>${esc(w.de)}</span></span><i class="st ${on?'r':stOf(w)}"></i></a>${o?`<div class="unf"><button class="btn line sm" data-untick="${id}">Haken entfernen</button><button class="btn line sm" data-fold="${id}">Behalten</button></div>`:''}</div>`};
+const KEYS='<div class="key"><span><i class="st r"></i>gelernt</span><span><i class="st l"></i>in Arbeit</span><span><i class="st"></i>noch neu</span></div>';
+function bindTicks(after){const L=$('#li'),re=id=>{const e=id&&$(`[data-li="${CSS.escape(id)}"]`,L);if(e)e.outerHTML=li(BY[id])};
+  L.addEventListener('change',e=>{const id=e.target.dataset?.tick;if(!id)return;tick(id,true);const b=unfold;unfold=null;re(b);re(id);after()});
+  L.addEventListener('click',e=>{const f=e.target.closest('[data-fold]'),u=e.target.closest('[data-untick]');if(u){unfold=null;tick(u.dataset.untick,false);re(u.dataset.untick);after()}
+    else if(f){const id=f.dataset.fold,b=unfold;unfold=b===id?null:id;if(b!==id)re(b);re(id)}})}
+const group=(l,keys,of,name)=>keys.map(k=>{const g=l.filter(w=>of(w)===k);return g.length?`<h2 class="gh">${esc(name(k))} <small class="mut">${g.length} ${g.length===1?'Wort':'Wörter'}</small></h2><div class="list">${g.map(li).join('')}</div>`:''}).join('');
+const ofield=w=>w.own?'eigen':w.tf;
+function lex(key){
+  drawNav('lexikon');unfold=null;const F=[...W.some(w=>w.own)?[['eigen','Eigene Wörter','⭐']]:[],...FELDER];const f=key&&F.find(f=>f[0]===key);if(f)return field1(f);
+  main.innerHTML=`<div class="wrap"><div class="row" style="justify-content:space-between"><h1>Wörter</h1><div class="row"><a class="btn line" href="#test">Einstufungstest</a><button class="btn" id="neu">${ic('plus')}Eigenes Wort</button></div></div><div class="filters"><input class="inp" id="q" type="search" placeholder="Schwedisch oder Deutsch suchen" aria-label="Suchen" value="${esc(fl.q)}">${lvSel(fl.lv,true)}${stSel(fl.st)}</div><div id="li"></div></div>`;
+  const go=()=>{fl={q:$('#q').value,lv:$('#fv').value,st:$('#fs').value};const q=fl.q.trim().toLowerCase();
+    if(!q&&!fl.st){$('#li').innerHTML=`<div class="felder">${F.map(([k,n,im])=>{const l=W.filter(w=>ofield(w)===k&&(!fl.lv||w.lv===fl.lv));if(!l.length)return'';const r=l.filter(w=>'kr'.includes(stOf(w))).length,b=l.filter(w=>stOf(w)==='l').length;return`<a class="feld" href="#lexikon/${k}">${pic(im)}<span><b>${esc(n)}</b><span class="mut">${r?`${r} von ${l.length} gelernt`:`${l.length} ${l.length===1?'Wort':'Wörter'}`}</span><span class="bar"><i style="width:${r/l.length*100}%"></i><i style="width:${b/l.length*100}%"></i></span></span></a>`}).join('')}</div>`;return}
+    const l=W.filter(w=>fits(w,fl)&&(!q||w.sv.toLowerCase().includes(q)||w.de.toLowerCase().includes(q)||formsOf(w).some(f=>f===q)));
+    $('#li').innerHTML=l.length?group(l,F.map(f=>f[0]),ofield,k=>F.find(f=>f[0]===k)[1]):'<p class="mut" style="padding:20px 0">Dazu gibt es noch kein Wort. Mit „Eigenes Wort“ kannst du es selbst anlegen.</p>'};
+  $('#neu').onclick=()=>ownForm({sv:!$('#li a')&&fl.q||''});bindTicks(()=>{});
   $$('.filters>*').forEach(e=>e.addEventListener('input',go));go();
+}
+function field1([k,n,im]){
+  const all=W.filter(w=>ofield(w)===k);
+  main.innerHTML=`<div class="wrap"><div class="top"><a class="ic" href="#lexikon" aria-label="Alle Themenfelder">${ic('back')}</a><span class="mut">Alle Themenfelder</span></div><div class="ph">${pic(im,'xl')}<div><h1>${esc(n)}</h1><p class="mut" id="kc"></p></div></div>
+  <div class="filters">${k==='eigen'?'':lvSel(ff.lv)}${stSel(ff.st)}</div>${KEYS}<p class="mut" style="margin-top:12px">Hake ab, was du schon kennst. Diese Wörter werden nicht mehr abgefragt. Zum Entfernen tippst du auf den Haken und bestätigst.</p><div id="li"></div></div>`;
+  const cnt=()=>{const r=all.filter(w=>'kr'.includes(stOf(w))).length,t=all.filter(ticked).length;$('#kc').textContent=`${r} von ${all.length} gelernt${t?`, davon ${t} abgehakt`:''}`};
+  const go=()=>{ff={lv:$('#fv')?$('#fv').value:ff.lv,st:$('#fs').value};const l=all.filter(w=>fits(w,k==='eigen'?{lv:'',st:ff.st}:ff));$('#li').innerHTML=group(l,NIV,w=>w.lv,x=>x==='Eigene'?'Eigene Wörter':x)||'<p class="mut" style="padding:20px 0">Hier passt gerade kein Wort zu deiner Auswahl.</p>'};
+  bindTicks(cnt);$$('.filters>*').forEach(e=>e.addEventListener('input',go));go();cnt();
 }
 let trail=[];
 function word(id){const w=BY[id];if(!w)return;drawNav('lexikon');
-  main.innerHTML=`<div class="wrap" style="max-width:900px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">${esc(w.th)}</span></div><div class="card" style="max-width:none">${web(w)}${ticked(w)?'<p class="mut">Abgehakt: Du kennst dieses Wort schon, es wird nicht abgefragt.</p>':cardOf(w)?`<p class="mut">${cardOf(w).st==='rev'?`Nächste Wiederholung: ${new Date(cardOf(w).due).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}`:'Gerade in Arbeit'}</p>`:'<button class="btn line" id="learnit" style="justify-self:start">Jetzt lernen</button>'}<label class="tk big1"><input type="checkbox" id="tk" ${ticked(w)?'checked':''}>Kenne ich schon</label>${penFor(w)}${w.own?`<div class="row"><button class="btn line" id="ed">Bearbeiten</button><button class="btn line" id="rm">Löschen</button></div>`:''}</div></div>`;
+  main.innerHTML=`<div class="wrap" style="max-width:900px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">${esc(feld(w))}</span></div><div class="card" style="max-width:none">${web(w)}${ticked(w)?`<details class="cl tkd"><summary><i>${ic('ok')}</i>Abgehakt</summary><p class="mut">Du kennst dieses Wort schon, deshalb wird es nicht abgefragt.</p><button class="btn line sm" id="utk">Haken entfernen</button></details>`:cardOf(w)?`<p class="mut">${cardOf(w).st==='rev'?`Nächste Wiederholung: ${new Date(cardOf(w).due).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}`:'Gerade in Arbeit'}</p>`:'<button class="btn line" id="learnit" style="justify-self:start">Jetzt lernen</button>'}${ticked(w)?'':'<label class="tk big1"><input type="checkbox" id="tk">Kenne ich schon</label>'}${penFor(w)}${w.own?`<div class="row"><button class="btn line" id="ed">Bearbeiten</button><button class="btn line" id="rm">Löschen</button></div>`:''}</div></div>`;
   scrollTo(0,0);lines();bindPen(main);play('w:'+w.id,true);
-  $('#tk').onchange=e=>{tick(w.id,e.target.checked);open(w.id,true)};
+  $('#tk')?.addEventListener('change',()=>{tick(w.id,true);word(w.id)});$('#utk')?.addEventListener('click',()=>{tick(w.id,false);word(w.id)});
   $('#ed')?.addEventListener('click',()=>ownForm(w));
   $('#rm')?.addEventListener('click',e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Wirklich löschen?';return}delete S.own[w.id];delete S.cards[w.id];delete S.kn[w.id];S.del[w.id]=Date.now();ownIn();save();toast('Das Wort ist gelöscht.');trail=[];location.hash='#lexikon'});
   $('#bk').onclick=()=>{trail.pop();const p=trail.pop();p?open(p):back()};
@@ -396,8 +418,9 @@ function own(){
 }
 
 let from='#lexikon';
-function back(){trail=[];if(location.hash===from)route();else location.hash=from}
-function open(id,same){if(!trail.length&&!same)from=location.hash==='#ord'?'#lexikon':location.hash||'#heute';if(!same)trail.push(id);if(location.hash!=='#ord'){pend=id;location.hash='#ord'}else word(id)}
+let fromY=0,toY=0; // zurück zur selben Stelle in der Liste
+function back(){trail=[];toY=fromY;if(location.hash===from)route();else location.hash=from}
+function open(id,same){if(!trail.length&&!same){fromY=location.hash==='#ord'?0:scrollY;from=location.hash==='#ord'?'#lexikon':location.hash||'#heute'}if(!same)trail.push(id);if(location.hash!=='#ord'){pend=id;location.hash='#ord'}else word(id)}
 let pend=null;
 document.addEventListener('click',e=>{const p=e.target.closest('[data-play]');if(p){play(p.dataset.play);return}const w=e.target.closest('[data-word]');if(w){e.preventDefault();open(w.dataset.word)}});
 
@@ -412,6 +435,7 @@ function more(){
   <section class="sec"><h2>Lernen</h2><div class="set"><label><span class="t">Neue Wörter pro Tag</span><select id="s-n">${[4,6,8,10,15,20].map(n=>`<option ${n===s.perDay?'selected':''}>${n}</option>`).join('')}</select></label>
   <label><span class="t">Reihenfolge<small>Normalerweise erst A1, dann A2, dann B1</small></span><select id="s-l"><option value="auto">Von A1 aufwärts</option><option value="A2">Gleich mit A2 beginnen</option><option value="B1">Gleich mit B1 beginnen</option></select></label>
   <label><span class="t">Aussprache automatisch abspielen</span><input type="checkbox" id="s-a" ${s.autoplay?'checked':''}></label></div></section>
+  <section class="sec"><h2>Einstufungstest</h2><p class="mut">Finde schnell heraus, was du schon kannst, damit du es nicht noch einmal lernen musst.</p><div class="row"><a class="btn line" href="#test">Wörter testen</a>${S.test.g?`<span class="mut">Grammatik: erledigt am ${new Date(S.test.g).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</span>`:'<a class="btn line" href="#gtest">Grammatik testen</a>'}</div></section>
   <section class="sec"><h2>Freies Gespräch mit KI</h2><p class="mut">Freiwillig. Ohne KI funktioniert alles andere genauso. Mit einem eigenen API-Schlüssel aus der <a href="https://platform.claude.com/" target="_blank" rel="noopener" style="color:var(--lake)">Claude Console</a> antwortet Pelle frei und korrigiert jeden Satz. Abgerechnet wird über das Guthaben dort.</p>
   <div class="set"><label><span class="t">KI einschalten</span><input type="checkbox" id="s-ai" ${s.ai?'checked':''}></label><div class="f"><span class="t"><label for="s-key">API-Schlüssel</label><small>Bleibt nur auf diesem Gerät und geht nur an Anthropic. Er ist in keiner Sicherung enthalten.</small></span><input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(s.key)}"></div>
   <label><span class="t">Modell<small id="cost"></small></span><select id="s-m">${MODELS.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('')}</select></label>
@@ -451,8 +475,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)hint()});
 
 /* ---------- Start ---------- */
 let C,G;
-const R={grammatik:()=>GR.view(),heute:home,lernen:learn,skriv:write,prata:talkHome,lexikon:lex,mehr:more,hoeren:()=>T.hoeren(),lesen:()=>T.lesen(),eigen:own,ord:()=>{const id=pend||trail.at(-1);pend=null;id?word(id):lex()}};
-function route(){const h=location.hash.slice(1)||'heute';if(h!=='ord')trail=[];if(h!=='grammatik')GR.home();++sayNo;stop();T.quiet();(R[h]||home)();if(h!=='prata')scrollTo(0,0)}
+const R={grammatik:()=>GR.view(),heute:home,lernen:learn,skriv:write,prata:talkHome,lexikon:lex,mehr:more,test:()=>E.words(),gtest:()=>E.gram(),hoeren:()=>T.hoeren(),lesen:()=>T.lesen(),eigen:own,ord:()=>{const id=pend||trail.at(-1);pend=null;id?word(id):lex()}};
+function route(){const [h,sub]=(location.hash.slice(1)||'heute').split('/');if(h!=='ord')trail=[];if(h!=='grammatik')GR.home();++sayNo;stop();T.quiet();(R[h]||home)(sub);if(h!=='prata')scrollTo(0,h==='ord'?0:toY);if(h!=='ord')toY=0}
 (async()=>{
   try{let im;[W,D,A,C,G,im]=await Promise.all(['words','dialogs','audio','content','grammatik','images'].map(f=>fetch(f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})));setImages(im);
     // Kommt eine neue Fassung nur halb an, holt ein neuer Versuch den Rest.
@@ -462,6 +486,7 @@ function route(){const h=location.hash.slice(1)||'heute';if(h!=='ord')trail=[];i
   initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>d.turns.map(t=>t.m)),...G.flatMap(g=>[...g.ex,...g.o].map(e=>e[0]).concat(g.g.map(e=>e[0]+e[1]+e[2])))]);
   T=texte({$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,learnNow,addOwn,ownForm,full,okLv,learned,LV,field,bindKeys,playBtn,W:()=>W,S:()=>S});
   GR=grammatik({$,$$,esc,ic,pic,main,norm,formsOf,G,A,BY,play,drawNav,today,save,learned,LV,field,bindKeys,playBtn,check,notes,same,tap:T.tap,mix:T.mix,quiet:T.quiet,W:()=>W,S:()=>S});
+  E=einstufung({$,$$,esc,ic,pic,main,norm,dist,G,GR,play,playBtn,drawNav,today,save,toast,LV,FELDER,isNew,full,senses,W:()=>W,S:()=>S,reset:()=>{ses=null}});
   ownIn();addEventListener('hashchange',route);route();if(cloudOn())cloudNow().then(()=>{if(location.hash.slice(1)==='heute'||!location.hash)home()});
   navigator.storage?.persist?.().catch(()=>{});
   // Der Service Worker legt alle Aufnahmen für unterwegs ab. In den Speicher kommen vorab nur Wörter und Beispielsätze.

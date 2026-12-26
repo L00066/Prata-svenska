@@ -13,6 +13,10 @@ Eine Web-App zum Schwedischlernen für das iPad: Wortnetz mit Synonymen, Antonym
 
 Die Adresse in Safari öffnen, **Teilen**, **Zum Home-Bildschirm**. Von dort starten und erst dort mit dem Lernen beginnen: Safari und die App auf dem Home-Bildschirm speichern getrennt. Beim ersten Start einige Minuten online bleiben, bis alles für den Offline-Betrieb geladen ist.
 
+## Einstufungstest
+
+Wer schon etwas Schwedisch kann, startet auf der Seite **Heute** oder unter **Mehr** den Einstufungstest. Bei den Wörtern lässt er sich wiederholen, bei der Grammatik gibt es ihn einmal. Gespeichert wird erst, wenn das Ergebnis übernommen wird.
+
 ## KI-Gespräche (freiwillig)
 
 Unter **Mehr** einen eigenen API-Schlüssel aus der [Claude Console](https://platform.claude.com/) eintragen und die KI einschalten. Der Schlüssel bleibt auf dem Gerät. **Nie einen Schlüssel in eine Datei dieses Repositorys schreiben**, denn sie ist öffentlich. Am sichersten ist ein eigener Schlüssel nur für diese App und ein kleines Guthaben ohne automatisches Aufladen.
@@ -28,7 +32,7 @@ Freiwillig geht es auch automatisch. Dafür braucht es ein **zweites, privates**
 1. In der App unter **Mehr** zur Sicherheit eine Sicherung speichern.
 2. Im Repository der App **Add file**, **Upload files** antippen und alle Dateien aus dem entpackten Ordner auswählen. Gleichnamige Dateien werden ersetzt, gelöscht werden muss nichts.
 3. Warten, bis alle Dateien geladen sind, dann **Commit changes**.
-4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis die rund 50 MB Aufnahmen für den Offline-Betrieb geladen sind.
+4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 50 MB).
 
 ## Eigene Anpassungen am Wortschatz
 
@@ -45,10 +49,12 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `index.html`, `app.css`, `app.js` | Oberfläche und Ablauf |
 | `texte.js` | Hören und Lesen |
 | `grammatik.js`, `grammatik.json` | Tägliche Grammatiklektion |
+| `felder.js` | Themenfelder der Wörteransicht |
+| `einstufung.js` | Einstufungstest für Wörter und Grammatik |
 | `pen.js` | Schreibblatt für den Apple Pencil |
 | `bild.js`, `images.json` | Bilder zu den Wörtern |
 | `lang.js` | Prüfung schwedischer Sätze ohne KI |
-| `srs.js` | Wiederholungsabstände nach dem SM-2-Prinzip |
+| `srs.js` | Wiederholungsabstände: Leicht in 2, dann 4, 8, 16 Tagen und so weiter, Mittel morgen, Schwer gleich noch mal |
 | `cloud.js` | Freiwillige Sicherung in ein privates Repository |
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
 | `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
