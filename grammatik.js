@@ -49,10 +49,10 @@ export function grammatik(x){
 
   /* Ansicht */
   let open=null;
-  const levels=()=>LV.map(l=>`<h2 class="gh">${l}</h2><div class="tiles">${G.filter(g=>g.lv===l).map(g=>{const s=S().gram[g.id];return`<button class="tile" data-open="${g.id}">${pic(g.im)}<span><b>${esc(g.t)}</b></span>${s?`<span class="chip ${good(s)?'ok':''}">${s.ok} von ${s.of}</span>`:''}</button>`}).join('')}</div>`).join('');
+  const levels=()=>LV.map(l=>`<h2 class="gh">${l}</h2><div class="tiles">${G.filter(g=>g.lv===l).map(g=>{const s=S().gram[g.id];return`<button class="tile" data-open="${g.id}">${pic(g.im)}<span><b>${esc(g.t)}</b></span>${s?`<span class="chip ${good(s)?'ok':''}">${s.p?'Kannst du schon':`${s.ok} von ${s.of}`}</span>`:''}</button>`}).join('')}</div>`).join('');
   function view(){
     x.quiet();drawNav('grammatik');if(open)return lesson(open);const g=daily(),t=today(),n=G.filter(g=>good(S().gram[g.id])).length;
-    main.innerHTML=`<div class="wrap"><h1>Grammatik</h1><div class="feat">${pic(g.im,'xl')}<div><span class="tag">${t.g?'Heute schon geschafft':'Deine Lektion für heute'}</span><h2>${esc(g.t)}</h2><p class="mut">${g.lv}, etwa fünf Minuten</p><button class="btn" data-open="${g.id}">${t.g?'Noch einmal üben':'Lektion beginnen'}</button></div></div><section class="sec"><p class="mut">${n} von ${G.length} Lektionen geschafft. Jeden Tag kommt die nächste dran. Du kannst auch vorgehen oder etwas wiederholen.</p>${levels()}</section></div>`;
+    main.innerHTML=`<div class="wrap"><h1>Grammatik</h1><div class="feat">${pic(g.im,'xl')}<div><span class="tag">${t.g?'Heute schon geschafft':'Deine Lektion für heute'}</span><h2>${esc(g.t)}</h2><p class="mut">${g.lv}, etwa fünf Minuten</p><button class="btn" data-open="${g.id}">${t.g?'Noch einmal üben':'Lektion beginnen'}</button></div></div>${S().test.g?'':`<div class="note offer"><div><b>Kannst du schon etwas Grammatik?</b><p>Der Einstufungstest findet einmalig heraus, welche Lektionen du überspringen kannst.</p></div><a class="btn" href="#gtest">Grammatik testen</a></div>`}<section class="sec"><p class="mut">${n} von ${G.length} Lektionen geschafft. Jeden Tag kommt die nächste dran. Du kannst auch vorgehen oder etwas wiederholen.</p>${levels()}</section></div>`;
     $$('[data-open]').forEach(b=>b.onclick=()=>{open=b.dataset.open;view();scrollTo(0,0)});
   }
   function lesson(id){
@@ -93,5 +93,5 @@ export function grammatik(x){
     }
     next();box.scrollIntoView({block:'start'});
   }
-  return{view,daily,tasks,B,home:()=>{open=null}};
+  return{view,daily,tasks,good,B,home:()=>{open=null}};
 }
