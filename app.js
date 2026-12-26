@@ -1,19 +1,19 @@
-import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=07be25d9';
-import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=07be25d9';
-import {setImages,pic} from './bild.js?v=07be25d9';
-import {penHtml,bindPen} from './pen.js?v=07be25d9';
-import {texte} from './texte.js?v=07be25d9';
-import {FELDER} from './felder.js?v=07be25d9';
-import {einstufung} from './einstufung.js?v=07be25d9';
-import {grammatik} from './grammatik.js?v=07be25d9';
-import {fehler} from './fehler.js?v=07be25d9';
-import {jubel,da} from './wichtel.js?v=07be25d9';
-import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=07be25d9';
+import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=91501180';
+import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=91501180';
+import {setImages,pic} from './bild.js?v=91501180';
+import {penHtml,bindPen} from './pen.js?v=91501180';
+import {texte} from './texte.js?v=91501180';
+import {FELDER} from './felder.js?v=91501180';
+import {einstufung} from './einstufung.js?v=91501180';
+import {grammatik} from './grammatik.js?v=91501180';
+import {fehler} from './fehler.js?v=91501180';
+import {jubel,nej,da} from './wichtel.js?v=91501180';
+import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=91501180';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=$('#main'),nav=$('#nav');
-const KEY='svenska-v1',VERSION='3.8',BUILD=new URL(import.meta.url).searchParams.get('v');
+const KEY='svenska-v1',VERSION='3.9',BUILD=new URL(import.meta.url).searchParams.get('v');
 const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false,voice:false,dikt:false,azKey:'',azRegion:'westeurope',tomte:'ton',kurz:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},gr:{},fh:{},tk:{},test:{}};
 let FH,HT={},S=load(),W=[],BY={},D,A,LINE={},T,GR,E;
 
@@ -21,11 +21,15 @@ function merge(o){return{...structuredClone(DEF),...o,set:{...DEF.set,...(o.set|
 function load(){try{return merge(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{return structuredClone(DEF)}}
 function save(){cloudSoon();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('Der Speicher ist voll. Der Fortschritt konnte nicht gespeichert werden.')}}
 const today=()=>S.days[dayKey()]??={n:0,r:0,sent:0,talk:0};
-// Der Wichtel feiert richtige Antworten, dabei wird die richtige Lösung k vorgelesen. Liefert true, wenn er das Vorlesen übernimmt.
-// Beim Sprechen mit Pelle bleibt er stumm, damit das Mikrofon ihn nicht hört.
-function yay(k,satz,quiet){
-  if(S.set.tomte==='aus')return false;const ton=S.set.tomte==='ton'&&!quiet,lies=!!k&&!quiet&&(ton||S.set.autoplay);if(lies)stop();jubel({ton,satz});
-  if(lies){const no=playNo;setTimeout(()=>{if(no===playNo&&da())play(k,true)},ton?520:60)}return lies}
+// Der Wichtel feiert richtige Antworten und schüttelt bei Fehlern den Kopf. In beiden Fällen wird die richtige Lösung k laut wiederholt.
+// Liefert true, wenn er das Vorlesen übernimmt. quiet: ohne Jubelklang, damit beim Sprechen das Mikrofon ihn nicht hört.
+function sagen(k,ms){hush();const no=playNo;setTimeout(()=>{if(no===playNo&&da())play(k,true)},ms)}
+function yay(k,satz,quiet){if(S.set.tomte==='aus')return false;const ton=S.set.tomte==='ton'&&!quiet;jubel({ton,satz});if(k)sagen(k,ton?520:60);return!!k}
+function nix(k,satz){if(S.set.tomte==='aus')return false;nej(satz);if(k)sagen(k,60);return!!k}
+// Das iPad spielt erst nach dem ersten Antippen Ton ab. Darum wird beides einmal lautlos gestartet, dann klappt es später auch mit Verzögerung.
+const LEER='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+document.addEventListener('click',function los(e){if(!player.src){player.src=LEER;player.play().catch(()=>{})}
+  if(e.target.closest?.('[data-play],[data-say],.play,#t-1,#t-2'))return;document.removeEventListener('click',los,true);prime()},true);
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
 
 /* ---------- Ton ---------- */
@@ -37,26 +41,56 @@ function find(k){if(A[k]?.[1]!==undefined)return A[k];const w=BY[k.slice(2)];if(
   const m=k.match(/^([hr]:.+)#(\d+)$/),p=m&&A[m[1]];return p?[p[0],p[1]+p[3][m[2]*2],p[3][m[2]*2+1]]:null}
 const spoken=k=>{if(k[0]==='m')return k.slice(2);const w=BY[k.slice(2)];return w?k[0]==='w'?w.sv:k[0]==='s'?w.ex:'':''}; // eigene Wörter spricht das iPad selbst
 const clip=async k=>{const a=find(k),b=await pack(a[0]);return new Blob([b.slice(a[1],a[1]+a[2])],{type:'audio/mpeg'})};
-function stop(){++playNo;player.pause();window.speechSynthesis?.cancel()}
+// Abbrechen nur, wenn wirklich etwas läuft: Sonst verschluckt das iPad den nächsten Satz.
+function stop(){++playNo;player.pause();const s=window.speechSynthesis;if(s&&(s.speaking||s.pending))s.cancel()}
 async function play(k,quiet){
-  if(!k)return;const a=find(k);if(!a){const t=spoken(k);if(t&&!await speak(t)&&!quiet)toast(NOVOICE);return}
-  stop();const no=playNo;
+  if(!k)return;if(k.startsWith('de:'))return void speak(k.slice(3),'de');const a=find(k);if(!a){const t=spoken(k),l=t&&aufn(t);if(l)return reihe(l,quiet);if(t&&!await speak(t)){const e=ERSATZ[k];if(find(e))return play(e,quiet);stumm(quiet)}return}
+  stop();sitzung();const no=playNo;
   try{const b=await clip(k);if(no!==playNo)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);player.src=url;await player.play();
   }catch(e){if(!quiet&&e?.name!=='AbortError')toast('Die Aufnahme konnte nicht abgespielt werden.')}
 }
-const NOVOICE='Auf diesem Gerät ist keine schwedische Stimme installiert.';
-let svVoice=null;const findVoice=()=>{const l=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^sv/i.test(v.lang)),q=v=>/premium/i.test(v.name+v.voiceURI)?3:/enhanced|erweitert|förbättrad/i.test(v.name+v.voiceURI)?2:/alva|klara/i.test(v.name)?1:0;svVoice=l.sort((a,b)=>q(b)-q(a))[0]||null};
+/* Stimme des Geräts: nur für freie KI-Antworten, freie Sätze, deutsche Erklärungen und eigene Wörter. Alles andere sind Aufnahmen. */
+const NOVOICE='Auf diesem Gerät ist keine schwedische Stimme installiert.',TON={ohne:false,last:'',told:false};
+const IOS=/iPad|iPhone/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+let svVoice=null;const svVoices=()=>{const q=v=>/premium/i.test(v.name+v.voiceURI)?3:/enhanced|erweitert|förbättrad/i.test(v.name+v.voiceURI)?2:/alva|klara/i.test(v.name)?1:0;return(window.speechSynthesis?.getVoices()||[]).filter(v=>/^sv/i.test(v.lang)).sort((a,b)=>q(b)-q(a))};
+const findVoice=()=>{svVoice=svVoices()[0]||null};
 findVoice();window.speechSynthesis?.addEventListener?.('voiceschanged',findVoice);setTimeout(findVoice,500);setTimeout(findVoice,2500);
-// Liefert erst nach dem letzten Wort true; ohne schwedische Stimme sofort false.
-// Das iPad meldet seine Stimmen oft erst später, deshalb wird bei Bedarf noch einmal gesucht.
-let utt;function speak(t,lang='sv'){
-  const ss=window.speechSynthesis;if(!ss)return Promise.resolve(false);
-  if(!svVoice)findVoice();const sv=lang==='sv',vo=sv?svVoice:ss.getVoices().find(v=>/^de/i.test(v.lang));
-  if(!vo&&ss.getVoices().length)return Promise.resolve(false); // Stimmen geladen, aber keine passende
-  ++playNo;player.pause();if(ss.speaking||ss.pending)ss.cancel();ss.resume(); // cancel nur, wenn etwas läuft, sonst verschluckt das iPad den nächsten Satz
-  return new Promise(r=>{const u=utt=new SpeechSynthesisUtterance(t);u.lang=vo?.lang||(sv?'sv-SE':'de-DE');if(vo)u.voice=vo;u.rate=sv?.9:1;const d=()=>{clearTimeout(z);r(true)},z=setTimeout(d,3000+t.length*140);u.onend=u.onerror=d;ss.speak(u)})}
+// Safari zeigt Web-Apps nachgeladene Stimmen oft nicht an. Auf iPad und iPhone wird darum trotzdem gesprochen, dann wählt das System die Stimme zur Sprache.
+const laut=()=>!!window.speechSynthesis&&(!!svVoice||IOS||!speechSynthesis.getVoices().length);
+// Ohne diese Angabe bleibt die Gerätestimme im Stummmodus des iPads still. Mit Mikrofon braucht es die zweite Art.
+const sitzung=mic=>{try{const a=navigator.audioSession,t=mic||talk?.voice&&location.hash.startsWith('#prata')?'play-and-record':'playback';if(a&&a.type!==t)a.type=t}catch{}};
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+// Meldet einmal je Start, wenn die Gerätestimme nicht spricht, beim Antippen eines Lautsprechers immer.
+const stumm=quiet=>{if(quiet&&TON.told)return;TON.told=true;toast(laut()?'Die Stimme des Geräts antwortet nicht. Unter „Mehr“ hilft dir „Ton prüfen“.':NOVOICE)};
+let utt;const satz=(t,l,vo,rate,frist)=>new Promise(r=>{
+  const ss=speechSynthesis,u=utt=new SpeechSynthesisUtterance(t),t0=Date.now();let an=false,z;u.lang=vo?.lang||l;if(vo)u.voice=vo;u.rate=rate;
+  const end=x=>{clearTimeout(z);u.onstart=u.onend=u.onerror=null;r(x)};z=setTimeout(()=>end('stumm'),frist);
+  u.onstart=()=>{an=true;clearTimeout(z);z=setTimeout(()=>end('ok'),3000+t.length*140)};
+  u.onend=()=>end(an||Date.now()-t0>60?'ok':'stumm');u.onerror=e=>end(/interrupted|canceled/.test(e.error)?'ok':'stumm');
+  ss.resume();ss.speak(u)});
+// Liefert erst nach dem letzten Wort true, oder false, wenn das Gerät nicht gesprochen hat.
+// Bleibt die Stimme hängen, wird sie zurückgesetzt und der Satz noch einmal versucht, diesmal ohne bestimmte Stimme.
+async function speak(t,lang='sv'){
+  const ss=window.speechSynthesis;if(!ss||!t)return false;findVoice();
+  const sv=lang==='sv',l=sv?'sv-SE':'de-DE',rate=sv?.9:1,vs=ss.getVoices(),da=sv?svVoice:vs.find(v=>/^de/i.test(v.lang)),vo=TON.ohne?null:da;
+  if(!da&&!IOS&&vs.length)return false; // Stimmen geladen, aber keine passende
+  const no=++playNo,frist=TON.last==='stumm'?1300:2500;player.pause();sitzung();
+  // Abbrechen nur, wenn etwas läuft, und danach kurz warten, sonst verschluckt das iPad den nächsten Satz
+  if(ss.speaking||ss.pending){ss.cancel();await pause(80);if(no!==playNo)return true}
+  let x=await satz(t,l,vo,rate,frist);if(no!==playNo)return true;
+  if(x!=='ok'){ss.cancel();await pause(250);if(no!==playNo)return true;x=await satz(t,l,null,rate,frist);if(no!==playNo)return true;if(x==='ok'&&vo)TON.ohne=true;else if(x!=='ok')ss.cancel()}
+  TON.last=x;return x==='ok'}
+// Gibt es zu einem Text schon Aufnahmen, auch Satz für Satz? Liefert die Kennungen oder null.
+// Großschreibung und Satzzeichen zählen nicht, genaue Treffer gehen vor.
+let EX;const ERSATZ={},aufn=t=>{
+  if(!EX){EX=new Map();const p=(x,k)=>{for(const n of [x,norm(x)])if(n&&!EX.has(n))EX.set(n,k)};for(const k in A)if(/^[dm]:/.test(k))p(k.slice(2),k);for(const w of W)if(A['s:'+w.id])p(w.ex,'s:'+w.id)}
+  const f=x=>EX.get(x)||EX.get(norm(x)),g=f(t);if(g)return[g];const l=t.split(/(?<=[.!?])\s+/).map(f);return l.every(Boolean)?l:null};
+async function reihe(l,quiet){for(const k of l){await play(k,quiet);const no=playNo;if(k!==l.at(-1)){await ausgespielt();if(no!==playNo)return}}}
+const ausgespielt=()=>player.paused?null:new Promise(r=>{const e=['ended','pause'],d=()=>{for(const x of e)player.removeEventListener(x,d);clearTimeout(z);r()},z=setTimeout(d,9000);for(const x of e)player.addEventListener(x,d)});
 // Das iPad erlaubt die Sprachausgabe erst, nachdem sie einmal direkt durch ein Tippen gestartet wurde.
-let primed=false;const prime=()=>{if(primed||!window.speechSynthesis)return;primed=true;findVoice();const u=new SpeechSynthesisUtterance(' ');u.lang=svVoice?.lang||'sv-SE';if(svVoice)u.voice=svVoice;u.volume=0;speechSynthesis.speak(u)};
+let primed=false;const prime=()=>{const ss=window.speechSynthesis;if(primed||!ss)return;primed=true;findVoice();if(ss.speaking||ss.pending)return;sitzung();const u=new SpeechSynthesisUtterance(' ');u.lang='sv-SE';u.volume=0;ss.speak(u)};
+// Nach dem Wechsel zu einer anderen App bleibt die Stimme sonst manchmal hängen.
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();else{findVoice();window.speechSynthesis?.resume()}});addEventListener('pageshow',findVoice);
 
 /* ---------- Bilder ---------- */
 const I={
@@ -67,7 +101,7 @@ const I={
  ear:'<path d="M7 10a5.5 5.5 0 0 1 11 0c0 4-4 4.5-4 7.500a3 3 0 0 1-5.5 1.5"/><path d="M10 10.500a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/>',read:'<path d="M6 4h9l4 4v12H6z"/><path d="M9 11h7M9 15h7"/>',pause:'<path d="M9 6v12M15 6v12"/>',plus:'<path d="M12 5v14M5 12h14"/>',
  gram:'<path d="M4 6h7M4 12h16M4 18h10"/><path d="m14.500 6 2 2L20 4.500"/>',play:'<path d="M5 9.500v5h3.500L13 18.500v-13L8.5 9.500z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.5 6.500a8 8 0 0 1 0 11"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12.5 4.5 4.500L19 7.5"/>',pen:'<path d="M5 19l1-4L16 5l3 3L9 18z"/>',card:'<rect x="4" y="7" width="12" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v11"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
-const playBtn=(k,c='')=>A[k]||find(k)||svVoice&&spoken(k)?`<button class="ic play ${c}" data-play="${esc(k)}" aria-label="Anhören">${ic('play')}</button>`:'';
+const playBtn=(k,c='')=>A[k]||find(k)||spoken(k)&&(laut()||aufn(spoken(k)))?`<button class="ic play ${c}" data-play="${esc(k)}" aria-label="Anhören">${ic('play')}</button>`:'';
 const pelle=(wave)=>`<g><path d="M60 14v-9" stroke="#33434d" stroke-width="4"/><circle cx="60" cy="5" r="5" fill="#f7bd3f"/>
 <rect x="22" y="14" width="76" height="54" rx="15" fill="#c9d8df"/><path d="M84 14h-1a15 15 0 0 1 0 54h1a14 14 0 0 0 14-15V29a15 15 0 0 0-14-15z" fill="#9fb5bf"/>
 <rect x="31" y="24" width="56" height="33" rx="10" fill="#17313f"/><circle cx="47" cy="38" r="6" fill="#ffe3a1"/><circle cx="71" cy="38" r="6" fill="#ffe3a1"/><path d="M50 48q9 7 18 0" stroke="#ffe3a1" stroke-width="3" fill="none" stroke-linecap="round"/>
@@ -139,8 +173,7 @@ function home(){
   ${step(s.cards,'card','Wörter lernen und wiederholen',s.cards?`Heute ${t.n} neu, ${t.r} Antworten`:[d?`${d} zu wiederholen`:'',n?`${n} neue Wörter`:''].filter(Boolean).join(', '),'#lernen',s.cards?'Mehr üben':'Lernen')}
   ${step(s.sent,'pen','Ganze Sätze schreiben',first?'Kommt nach den ersten Wörtern':`${Math.min(sentN(),sentGoal())} von ${sentGoal()} Sätzen${fd?', aus deinem Fehlerheft':''}`,fd?'#fehler':'#skriv','Schreiben')}
   ${step(s.talk,'talk','Gespräch mit Pelle',t.talk?`${t.talk} heute geführt`:kz?'Drei Antworten genügen':'Jeden Tag ein Gespräch','#prata','Reden')}
-  </ul>${kz?`<p class="mut">Das Dringendste kommt zuerst, der Rest wartet bis morgen. Der Tag zählt voll für deine Serie.</p>`:''}<section class="sec">${kz?'<details class="cl"><summary>Falls du doch noch Zeit hast</summary>':'<h2>Außerdem jeden Tag</h2>'}<ul class="steps">
-  ${FH.open().length?step(!FH.due().length,'heft','Fehlerheft',FH.due().length?`${FH.due().length} ${FH.due().length===1?'Eintrag wartet':'Einträge warten'}`:'Heute ist nichts fällig','#fehler',FH.due().length?'Üben':'Ansehen'):''}
+  </ul>${kz?`<p class="mut">Das Dringendste kommt zuerst, der Rest wartet bis morgen. Der Tag zählt voll für deine Serie.</p>`:''}<ul class="steps">${step(FH.open().length&&!FH.due().length,'heft','Fehlerheft',FH.due().length?`${FH.due().length} ${FH.due().length===1?'Eintrag wartet':'Einträge warten'} auf dich`:FH.open().length?'Heute ist nichts fällig':'Hier sammelt die App deine Fehler, damit du sie gezielt übst','#fehler',FH.due().length?'Üben':'Ansehen')}</ul><section class="sec">${kz?'<details class="cl"><summary>Falls du doch noch Zeit hast</summary>':'<h2>Außerdem jeden Tag</h2>'}<ul class="steps">
   ${step(t.g,'gram','Kleine Grammatiklektion',`${esc(GR.daily().t)}, ${GR.daily().lv}`,'#grammatik',t.g?'Mehr üben':'Beginnen')}
   ${step(t.h,'ear','Audio des Tages',`<span lang="sv">${esc(T.dayAudio().t)}</span>, ${esc(T.dayAudio().kind)}`,'#hoeren',t.h?'Mehr hören':'Anhören')}
   ${step(t.l,'read','Ein Text zum Lesen',`<span lang="sv">${esc(T.dayText().t)}</span>, ${T.dayText().lv}`,'#lesen',t.l?'Mehr lesen':'Lesen')}
@@ -224,7 +257,7 @@ function showRep(w){
       const syn=!ok&&alt.includes(g);hint=ok||syn?2:d===1&&t.length>3?1:0;
       box=`<div class="ans ${ok||syn?'':'bad'}" role="status">${ok?'<b>Richtig!</b>':syn?`<b>Auch richtig.</b> Gesucht war „${esc(want)}“.`:`${d===1&&t.length>3?'Fast! ':''}Richtig ist <b>${diff(t,g,want)}</b>.${g?` Du hast „${esc(ans.trim())}“ geschrieben.`:''}`}</div>`}
     main.innerHTML=`<div class="wrap">${head()}<div class="card" style="max-width:860px">${box}${web(w)}<div><p class="tag" style="text-align:center;margin-bottom:8px">Wie gut wusstest du es?</p><div class="rates">${[[2,'Leicht'],[1,'Mittel'],[0,'Schwer']].map(([q,x])=>`<button data-q="${q}" class="${typed&&q===hint?'hint':''}">${x}<small>${preview(c,q)}</small></button>`).join('')}</div></div></div></div>`;
-    lines();const kk=(typed&&mode==='cloze'?'s:':'w:')+w.id;if(!(/^<div class="ans "/.test(box)&&yay(kk,mode==='cloze'?w.ex:w.pos==='n'?full(w):w.sv))&&(typed||mode==='hear'))play(kk,true);
+    lines();const kk=(typed&&mode==='cloze'?'s:':'w:')+w.id,lt=mode==='cloze'?w.ex:w.pos==='n'?full(w):w.sv;if(!(box&&(/^<div class="ans "/.test(box)?yay:nix)(kk,lt)))play(kk,true);
     $$('[data-q]').forEach(b=>b.onclick=()=>{S.cards[w.id]=rate(c,+b.dataset.q);today().r++;ses.done++;save();step()});
   };
   if(typed){$('#f').onsubmit=e=>{e.preventDefault();reveal($('#a').value)};bindKeys();$('#a').focus({preventScroll:true})}else $('#show').onclick=()=>reveal();
@@ -254,7 +287,7 @@ function write(){
     $('#res').innerHTML=`<div class="ans ${ok?'':'bad'}" role="status">${ok?'<b>Precis! Genau so.</b>':near?'<b>Das klingt gut.</b> Der Mustersatz lautet etwas anders.':'<b>Vergleiche mit dem Mustersatz.</b>'}${n.length?`<div style="margin-top:8px;display:grid;gap:4px">${notes(n)}</div>`:''}</div>
     <div class="ex">${playBtn('s:'+w.id)}<div><p lang="sv">${w.ex.split(' ').map(x=>G.includes(norm(x))?esc(x):`<mark>${esc(x)}</mark>`).join(' ')}</p><p class="mut">${ok?'':'Rot: fehlt bei dir oder ist anders geschrieben.'}</p></div></div>
     <div class="row">${ok||near?'':'<button class="btn line" id="re">Noch einmal</button><button class="btn line" id="fx">Ins Fehlerheft</button>'}<button class="btn" id="nx">Weiter</button></div>`;
-    if(!(ok&&yay('s:'+w.id,w.ex)))play('s:'+w.id,true);$('#f .btn').disabled=true;$('#a').blur();
+    if(!(ok?yay:near?()=>false:nix)('s:'+w.id,w.ex))play('s:'+w.id,true);$('#f .btn').disabled=true;$('#a').blur();
     if($('#fx'))$('#fx').onclick=e=>{FH.add({sv:w.ex,de:w.exde,me:v,note:n.map(x=>x.why),src:'Sätze schreiben'});e.target.disabled=true;e.target.textContent='Im Fehlerheft'};
     if($('#re'))$('#re').onclick=()=>{$('#res').innerHTML='';$('#f .btn').disabled=false;$('#a').value='';$('#a').focus()};
     $('#nx').onclick=()=>{S.seen[w.id]=(S.seen[w.id]||0)+1;today().sent++;markDay();if(sentN()===sentGoal()){toast('Sätze geschafft!');location.hash=status().talk?'#heute':'#prata'}else write()};
@@ -277,7 +310,7 @@ function bindBau(){
 
 /* ---------- Gespräch ---------- */
 let talk=null;
-const VOICEHELP='Damit du freie Antworten anhören kannst, lade eine schwedische Stimme: iPad-Einstellungen, Bedienungshilfen, dort bei den gesprochenen Inhalten unter Stimmen „Schwedisch“ auswählen und die App neu öffnen.';
+const VOICEHELP='Für freie Antworten braucht das Gerät eine schwedische Stimme. So lädst du sie: iPad-Einstellungen, Bedienungshilfen, dort bei den gesprochenen Inhalten unter Stimmen „Schwedisch“ auswählen und die App neu öffnen.';
 const aiOn=()=>S.set.ai&&S.set.key;
 const aiLeft=()=>Math.max(0,S.set.limit-(S.aiUse[dayKey()]||0));
 // Wie gut passt ein Gespräch? Es zählen die Wörter in Pelles Sätzen und in den Beispielantworten, die im Wortschatz stehen.
@@ -290,29 +323,52 @@ const fitHtml=(d,f=fit(d))=>`<span class="fit ${f.c}"><span class="fb"><i style=
 // Thema des Tages: erst noch nicht geführte Gespräche, die am besten passen, danach das, was am längsten her ist.
 const start=d=>{const r=LV.indexOf(d.lv)-rank(S.set.level);return r<0?LV.length-r:r};
 function dayTopic(){const t=today(),k=D.list.find(d=>d.id===t.tid);if(k)return k;const l=D.list.filter(okLv()),n=l.filter(d=>!S.tk[d.id]).map(d=>[fit(d).p,d]).sort((a,b)=>start(a[1])-start(b[1])||b[0]-a[0])[0]?.[1]||[...l].sort((a,b)=>S.tk[a.id].last-S.tk[b.id].last)[0];t.tid=n.id;save();return n}
-function talkHome(){
-  drawNav('prata');if(talk&&!talk.over)return drawTalk();const t=dayTopic();
-  main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>Prata med Pelle</h1><p>${today().talk?'Das heutige Gespräch ist geschafft. Du kannst gern weiterreden.':`Thema heute: ${esc(t.t)}. ${esc(t.d)}${kurz()?' Drei Antworten genügen heute.':''}`}</p>${fitHtml(t)}<button class="btn sun" data-topic="${t.id}">Gespräch beginnen</button></div><svg viewBox="-60 -8 240 164" aria-hidden="true">${pelle(1)}</svg></div></div>
-  <div class="wrap"><div class="row" role="group" aria-label="Art des Gesprächs" style="margin-bottom:14px"><button class="btn line" data-mode="" aria-pressed="${!S.set.voice}">${ic('pen')}Schreiben</button><button class="btn line" data-mode="1" aria-pressed="${S.set.voice}">${ic('mic')}Sprechen</button></div>${S.set.voice?`<p class="note" style="margin-bottom:14px">Du sprichst Schwedisch, Pelle verbessert dich und antwortet laut. ${aiOn()?'':'Am besten geht das mit eingeschalteter KI (unter Mehr). Ohne sie findet Pelle nur typische Anfängerfehler. '}${S.set.azKey?'Deine Aufnahme geht zum Erkennen und Bewerten an Microsoft Azure.':'Die Spracherkennung kommt vom iPad und braucht meist Internet, Apple kann die Aufnahme dafür an eigene Server schicken. Deine Aussprache prüft Pelle, wenn du das unter Mehr einrichtest.'}</p>`:''}${aiOn()?`<p class="note" style="margin-bottom:22px">${aiLeft()?`Pelle antwortet mit KI. Heute noch ${aiLeft()} von ${S.set.limit} Nachrichten, danach geht es mit den vorbereiteten Gesprächen weiter. ${svVoice?'Seine Antworten liest dir das iPad mit seiner schwedischen Stimme vor.':VOICEHELP}`:'Das KI-Limit für heute ist erreicht. Die vorbereiteten Gespräche gehen weiter.'}</p>`:''}<h2>Alle Themen</h2><p class="mut" style="margin:6px 0 4px">Der Balken zeigt, wie viele Wörter eines Gesprächs du schon gelernt oder abgehakt hast.</p>${LV.map(l=>`<h2 class="gh" style="margin:22px 0 12px">${l}</h2><div class="topics">${D.list.filter(d=>d.lv===l).map(d=>[fit(d),d]).sort((a,b)=>b[0].p-a[0].p).map(([f,d])=>`<button data-topic="${d.id}"><b>${esc(d.t)}</b><span class="mut">${esc(d.d)}</span>${fitHtml(d,f)}${f.miss.length?`<span class="mut ms">Neu für dich: <span lang="sv">${f.miss.slice(0,4).map(w=>esc(w.sv)).join(', ')}</span>${f.miss.length>4?' und mehr':''}</span>`:''}</button>`).join('')}</div>`).join('')}</div>`;
-  $$('[data-topic]').forEach(b=>b.onclick=()=>startTalk(b.dataset.topic));
+function talkHome(sub){
+  drawNav('prata');if(talk&&!talk.over)return drawTalk();const p=sub&&D.list.find(d=>d.id===decodeURIComponent(sub));if(p)return prep(p);const t=dayTopic(),in1=new Set(D.orte.flatMap(o=>o[1]));
+  const karte=d=>{const f=fit(d),k=S.tk[d.id];return`<button data-topic="${esc(d.id)}"><b>${esc(d.t)}</b><span class="mut">${esc(d.d)}</span><span class="tm"><span class="chip">${d.lv}</span>${k?`<span class="chip hi">${d.z&&k.z!=null?`${k.z} von ${d.z.length} Zielen`:'Geführt'}</span>`:''}</span>${fitHtml(d,f)}</button>`};
+  main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>Prata med Pelle</h1><p>${today().talk?'Das heutige Gespräch ist geschafft. Du kannst gern weiterreden.':`Heute: ${esc(t.t)}. ${esc(t.d)}${kurz()?' Drei Antworten genügen heute.':''}`}</p>${fitHtml(t)}<button class="btn sun" data-topic="${esc(t.id)}">${t.p?'Situation ansehen':'Gespräch beginnen'}</button></div><svg viewBox="-60 -8 240 164" aria-hidden="true">${pelle(1)}</svg></div></div>
+  <div class="wrap"><div class="row" role="group" aria-label="Art des Gesprächs" style="margin-bottom:14px"><button class="btn line" data-mode="" aria-pressed="${!S.set.voice}">${ic('pen')}Schreiben</button><button class="btn line" data-mode="1" aria-pressed="${S.set.voice}">${ic('mic')}Sprechen</button></div>${S.set.voice?`<p class="note" style="margin-bottom:14px">Du sprichst Schwedisch, Pelle verbessert dich und antwortet laut. ${aiOn()?'':'Am besten geht das mit eingeschalteter KI (unter Mehr). Ohne sie findet Pelle nur typische Anfängerfehler. '}${S.set.azKey?'Deine Aufnahme geht zum Erkennen und Bewerten an Microsoft Azure.':'Die Spracherkennung kommt vom iPad und braucht meist Internet, Apple kann die Aufnahme dafür an eigene Server schicken. Deine Aussprache prüft Pelle, wenn du das unter Mehr einrichtest.'}</p>`:''}${aiOn()?`<p class="note" style="margin-bottom:22px">${aiLeft()?`Pelle antwortet mit KI. Heute noch ${aiLeft()} von ${S.set.limit} Nachrichten, danach geht es mit den vorbereiteten Gesprächen weiter. ${laut()?'Seine Antworten liest dir das iPad mit seiner eigenen Stimme vor. Bleibt es still, hilft „Ton prüfen“ unter Mehr.':VOICEHELP}`:'Das KI-Limit für heute ist erreicht. Die vorbereiteten Gespräche gehen weiter.'}</p>`:''}<h2 style="margin-top:26px">Alltagssituationen</h2><p class="mut" style="margin:6px 0 4px">Du bekommst Ziele und passende Sätze, danach spielst du die Situation mit Pelle durch.</p>${D.orte.map(([o,l])=>`<h2 class="gh" style="margin:22px 0 12px">${esc(o)}</h2><div class="topics">${l.map(i=>karte(D.list.find(d=>d.id===i))).join('')}</div>`).join('')}<h2 style="margin-top:40px">Erzählen und Meinung sagen</h2><p class="mut" style="margin:6px 0 14px">Freiere Gespräche über dich und die Welt.</p><div class="topics">${D.list.filter(d=>!in1.has(d.id)).map(karte).join('')}</div><p class="mut" style="margin-top:22px">Der Balken zeigt, wie viele Wörter eines Gesprächs du schon gelernt oder abgehakt hast.</p></div>`;
+  $$('[data-topic]').forEach(b=>b.onclick=()=>{const d=D.list.find(x=>x.id===b.dataset.topic);if(d.p)location.hash='#prata/'+encodeURIComponent(d.id);else startTalk(d.id)});
   $$('[data-mode]').forEach(b=>b.onclick=()=>{S.set.voice=!!b.dataset.mode;save();talkHome()});
 }
+// Vor einer Alltagssituation: Ziele, nützliche Sätze zum Anhören und Üben, neue Wörter
+function prep(d){
+  const f=fit(d),go=`<button class="btn" data-go>${ic(S.set.voice?'mic':'talk')}Gespräch beginnen</button>`;
+  main.innerHTML=`<div class="wrap" style="max-width:820px"><div class="top"><a class="ic" href="#prata" aria-label="Zurück">${ic('back')}</a><span class="mut">Alltagssituation, ${d.lv}</span></div><h1 style="margin-top:12px">${esc(d.t)}</h1><p style="font-size:19px;margin-top:6px">${esc(d.d)}</p>
+  <section class="sec"><h2>Deine Ziele</h2>${zielHtml(d.z)}<div class="row">${go}<button class="btn line" id="sue">Sätze üben</button></div></section>
+  <section class="sec"><h2>Nützliche Sätze</h2><p class="mut">Hör sie dir an und sprich sie nach. Im Gespräch kannst du sie jederzeit einblenden.</p><div class="lns showde">${d.p.map(([sv,de])=>`<div class="ln">${playBtn('m:'+sv,'sm')}<div><p>${T.tap(sv,de,'m:'+sv)}</p><p class="mut de">${esc(de)}</p></div></div>`).join('')}</div></section>
+  ${f.miss.length?`<section class="sec"><h2>Neu für dich</h2><div class="chips">${f.miss.slice(0,12).map(w=>`<a class="chip" href="#ord" data-w="${esc(w.id)}"><span lang="sv">${esc(w.sv)}</span> <small>${esc(w.de.split(/[,;(]/)[0].trim())}</small></a>`).join('')}</div></section>`:''}</div>`;
+  scrollTo(0,0);$$('[data-go]').forEach(b=>b.onclick=()=>startTalk(d.id));$('#sue').onclick=()=>saetze(d);$$('[data-w]').forEach(b=>b.onclick=()=>{pend=b.dataset.w});
+}
+const zielHtml=(z,da)=>`<ul class="zl">${z.map((t,i)=>`<li class="${da?.has(i)?'on':''}"><span class="zp">${da?.has(i)?ic('ok'):i+1}</span>${esc(t)}</li>`).join('')}</ul>`;
+// Die nützlichen Sätze selbst schreiben. Fehler wandern ins Fehlerheft, falsche Sätze kommen am Ende noch einmal.
+function saetze(d){
+  main.innerHTML=`<div class="wrap" style="max-width:820px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">${esc(d.t)}</span></div><section class="sec" id="gz" style="margin-top:14px"></section></div>`;
+  $('#bk').onclick=()=>{vStop();hush();prep(d)};const seen=new Set;
+  GR.session({T:T.mix(d.p).map(([sv,de])=>({k:'s',q:'Schreib auf Schwedisch',de,p:sv})),
+    each(q,r,l){if(r===null||seen.has(q.p))return;seen.add(q.p);if(!r){FH.add({sv:q.p,de:q.de,me:q.me,note:[],src:d.t});l.push({...q,st:'Noch einmal'})}},
+    done(ok,of,box){box.innerHTML=`<div class="ans" role="status"><b>${ok} von ${of} richtig.</b> Jetzt kannst du die Sätze im Gespräch benutzen.</div><div class="row"><button class="btn" id="los">Gespräch beginnen</button><button class="btn line" id="nm">Zurück</button></div>`;$('#los').onclick=()=>startTalk(d.id);$('#nm').onclick=()=>prep(d)}});scrollTo(0,0)}
 function targets(){const l=learned();const s=[...l].sort((a,b)=>(cardOf(b)?.last||0)-(cardOf(a)?.last||0)).filter(w=>!['i','k','prep','adv'].includes(w.pos)&&w.ex&&(w.own||!small(w)||w.pos==='p')).slice(0,14);return s.sort(()=>Math.random()-.5).slice(0,3)}
 function startTalk(id){
   const d=D.list.find(x=>x.id===id),tg=targets();
-  talk={d,i:0,tries:0,log:[],words:tg.map(w=>w.id),used:[],extra:tg.filter(w=>w.pos!=='p').slice(0,2).map(w=>w.id),phase:'topic',ai:!!(aiOn()&&aiLeft()),n:0,hist:[],over:false,short:kurz(),voice:S.set.voice};vStop();Object.assign(V,{dict:!SR&&!azOn()||S.set.dikt,miss:0,msg:'',text:'',bad:false,clips:[],pr:null});
+  talk={d,i:0,tries:0,log:[],words:tg.map(w=>w.id),used:[],extra:tg.filter(w=>w.pos!=='p').slice(0,2).map(w=>w.id),phase:'topic',ai:!!(aiOn()&&aiLeft()),n:0,hist:[],over:false,short:kurz(),ziel:kurz()?(d.z||[]).slice(0,3):d.z||[],z:new Set,hilf:false,voice:S.set.voice};vStop();Object.assign(V,{dict:!SR&&!azOn()||S.set.dikt,miss:0,msg:'',text:'',bad:false,clips:[],pr:null});
   bot(d.turns[0].r);if(talk.ai)talk.hist.push({role:'user',text:'Hej!'},{role:'assistant',text:d.turns[0].r[0]});
   drawTalk();
 }
 function bot([sv,de],o={}){talk.log.push({w:'bot',sv,de,...o})}
-async function sayLine(m,ask){if(m.word)return play('w:'+m.word,true);if(LINE[m.sv]!==undefined)return play('d:'+m.sv,true);if(m.w==='bot'&&!await speak(m.sv)&&ask)toast(NOVOICE)}
+async function sayLine(m,ask){if(m.word)return play('w:'+m.word,true);if(LINE[m.sv]!==undefined)return play('d:'+m.sv,true);if(m.w!=='bot')return;const l=aufn(m.sv);if(!l){if(!await speak(m.sv))stumm(!ask);return}
+  return reihe(l,true)}
+// Nächstes offenes Ziel und die nützlichen Sätze zum Einblenden
+function zielZeile(T){
+  if(!T.ziel.length)return'';const n=T.ziel.findIndex((_,i)=>!T.z.has(i));
+  return`<div class="zz"><span class="chip hi">${T.z.size} von ${T.ziel.length}</span><b>${n<0?'Alle Ziele geschafft':esc(T.ziel[n])}</b><button class="tr" type="button" id="hs" aria-expanded="${T.hilf}" style="color:var(--lake);font-weight:600;min-height:44px">${T.hilf?'Sätze ausblenden':'Nützliche Sätze'}</button></div>${T.hilf?`<div class="hs">${T.d.p.map(([sv,de])=>`<button type="button" class="chip" data-hs="${esc(sv)}"><span lang="sv">${esc(sv)}</span> <small>${esc(de)}</small></button>`).join('')}</div>`:''}`}
 function modelNow(){if(talk.phase==='topic')return talk.d.turns[talk.i]?.m;const w=BY[talk.extra[talk.i]];return w?.ex}
 function drawTalk(auto=true){
   const T=talk;
   main.innerHTML=`<div class="wrap" style="padding-bottom:0;max-width:820px"><div class="top"><button class="ic" id="quit" aria-label="Gespräch beenden">${ic('x')}</button><h2>${esc(T.d.t)}</h2>${T.ai?'<span class="chip">KI</span>':''}${T.over?'':`<button class="btn line sm" id="vm" style="margin-left:auto">${T.voice?ic('pen')+'Schreiben':ic('mic')+'Sprechen'}</button>`}</div>
   <div class="chat" aria-live="polite">${T.log.map((m,i)=>m.w==='me'?`<div class="msg me"><div class="bub" lang="sv">${esc(m.sv)}</div></div>${m.pr?prHtml(m,i,T):''}`:m.w==='fix'?`<div class="fix ${m.good?'good':''}">${m.html}${T.voice&&m.say?`<button class="tr" data-say="${i}" style="color:var(--lake);font-weight:600;min-height:44px;justify-self:start">Noch einmal anhören</button>`:''}${m.fh?`<button class="tr" data-fh="${i}" style="color:var(--lake);font-weight:600;min-height:44px;justify-self:start">Im Fehlerheft gemerkt. Nicht merken</button>`:''}</div>`:`<div class="msg">${face}<div class="bub"><span lang="sv">${esc(m.sv)}</span>${m.show?`<span class="de">${esc(m.de)}</span>`:`<br><button class="tr" data-tr="${i}">Übersetzen</button>`}</div>${m.word||m.w==='bot'?`<button class="ic sm" data-say="${i}" aria-label="Anhören">${ic('play')}</button>`:''}</div>`).join('')}</div>
-  ${T.over?`<div class="row" style="padding:22px 0 40px;justify-content:center"><a class="btn" href="#heute" id="fin">Fertig</a><button class="btn line" id="again">Noch ein Gespräch</button>${T.log.some(m=>m.fh)?'<a class="btn line" href="#fehler">Fehlerheft ansehen</a>':''}</div>`:
-  `<div class="say">${T.words.length?`<div class="chips"><span class="mut">Bau diese Wörter ein:</span>${T.words.map(w=>`<span class="chip ${T.used.includes(w)?'on':''}" lang="sv">${esc(BY[w].sv)}</span>`).join('')}</div>`:''}
+  ${T.over?`${T.ziel.length?`<section class="card" style="margin-top:22px;gap:12px"><h3>${T.z.size===T.ziel.length?'Alle Ziele geschafft!':`${T.z.size} von ${T.ziel.length} Zielen geschafft`}</h3>${zielHtml(T.ziel,T.z)}</section>`:''}<div class="row" style="padding:22px 0 40px;justify-content:center"><a class="btn" href="#heute" id="fin">Fertig</a><button class="btn line" id="again">Noch ein Gespräch</button>${T.log.some(m=>m.fh)?'<a class="btn line" href="#fehler">Fehlerheft ansehen</a>':''}</div>`:
+  `<div class="say">${zielZeile(T)}${T.words.length&&!T.ziel.length?`<div class="chips"><span class="mut">Bau diese Wörter ein:</span>${T.words.map(w=>`<span class="chip ${T.used.includes(w)?'on':''}" lang="sv">${esc(BY[w].sv)}</span>`).join('')}</div>`:''}
   ${T.voice?'<div id="vp" class="vp"></div>':`${S.set.bau?bauHtml():''}<form id="f"><input class="inp" id="a" lang="sv" aria-label="Deine Antwort auf Schwedisch" placeholder="Antworte auf Schwedisch" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn" ${T.busy?'disabled':''}>${T.busy?'Pelle denkt …':'Senden'}</button></form>
   `}<div class="row" style="justify-content:space-between"><div class="keys">${T.voice?'':`${['å','ä','ö'].map(k=>`<button type="button" data-k="${k}" data-for="a">${k}</button>`).join('')}<button type="button" id="bau" class="wide" aria-expanded="${S.set.bau}">Satzbausteine</button>`}</div>${modelNow()&&!T.ai?'<button class="tr" id="help" style="color:var(--lake);font-weight:600;min-height:44px">Beispielantwort zeigen</button>':T.ai&&T.n>=(T.short?2:4)?'<button class="btn line" id="end">Gespräch abschließen</button>':''}</div></div>`}</div>`;
   $$('[data-tr]').forEach(b=>b.onclick=()=>{T.log[b.dataset.tr].show=true;keep(()=>drawTalk(false))});
@@ -322,17 +378,18 @@ function drawTalk(auto=true){
   $('#vm')?.addEventListener('click',()=>{vStop();T.voice=S.set.voice=!T.voice;save();drawTalk(false);if(!T.voice)$('#a')?.focus()});
   $('#quit').onclick=()=>{vStop();talk=null;location.hash='#heute';if(location.hash==='#heute')route()};
   $('#help')?.addEventListener('click',()=>{const m=modelNow();T.log.push({w:'fix',good:1,say:[[m,'sv']],html:`Zum Beispiel: <b lang="sv">${esc(m)}</b>`});keep(()=>drawTalk(false))});
-  $('#end')?.addEventListener('click',()=>{finish();drawTalk()});$('#again')?.addEventListener('click',()=>{talk=null;talkHome()});$('#fin')?.addEventListener('click',()=>{talk=null});
+  $('#end')?.addEventListener('click',()=>{finish();drawTalk()});$('#again')?.addEventListener('click',()=>{talk=null;if(location.hash==='#prata')talkHome();else location.hash='#prata'});$('#fin')?.addEventListener('click',()=>{talk=null});
+  $('#hs')?.addEventListener('click',()=>{T.hilf=!T.hilf;keep(()=>drawTalk(false))});$$('[data-hs]').forEach(b=>b.onclick=()=>{if(T.voice){vStop();vDraw()}play('m:'+b.dataset.hs)});
   $('#bau')?.addEventListener('click',()=>{S.set.bau=!S.set.bau;save();keep(()=>drawTalk(false))});bindBau();
   if(T.voice)vDraw();
   const f=T.voice?null:$('#f');if(f){bindKeys();f.onsubmit=e=>{e.preventDefault();const v=$('#a').value.trim();if(T.ai)prime();if(v&&!T.busy)answer(v)};if(auto)$('#a').focus({preventScroll:true})}
   scrollTo(0,document.body.scrollHeight);
   if(T.voice){if(auto&&!T.busy)vTurn();return}
-  if(auto&&S.set.autoplay){const l=T.log.findLastIndex(m=>m.w==='bot');let s=l;while(s>0&&T.log[s-1].w==='bot')s--;if(l>=0&&!T.busy)sayAll(T.log.slice(s,l+1))}
+  if(auto&&!T.busy){const sol=S.set.tomte!=='aus'&&T.sol;T.sol='';const l=T.log.findLastIndex(m=>m.w==='bot');let s=l;while(s>0&&T.log[s-1].w==='bot')s--;const q=[...(sol?[{w:'bot',sv:sol}]:[]),...(S.set.autoplay&&l>=0?T.log.slice(s,l+1):[])];if(q.length)sayAll(q,sol?500:0)}
 }
 const keep=fn=>{const v=$('#a')?.value||'';fn();if($('#a'))$('#a').value=v};
-let sayNo=0;async function sayAll(ms){const n=++sayNo;for(const m of ms){if(n!==sayNo)return;const rec=m.word?find('w:'+m.word):LINE[m.sv]!==undefined;await sayLine(m);if(m===ms.at(-1))break;if(rec)await new Promise(r=>{const d=()=>{player.removeEventListener('ended',d);clearTimeout(t);r()},t=setTimeout(d,7000);player.addEventListener('ended',d)})}}
-function finish(){bot(D.sys[talk.n%2?'end2':'end1']);talk.over=true;today().talk++;S.tk[talk.d.id]={n:(S.tk[talk.d.id]?.n||0)+1,last:Date.now()};markDay()}
+let sayNo=0;async function sayAll(ms,warten){const n=++sayNo;if(warten)await new Promise(r=>setTimeout(r,warten));for(const m of ms){if(n!==sayNo)return;const rec=m.word?find('w:'+m.word):LINE[m.sv]!==undefined||aufn(m.sv);await sayLine(m);if(m===ms.at(-1))break;if(rec)await new Promise(r=>{const d=()=>{player.removeEventListener('ended',d);clearTimeout(t);r()},t=setTimeout(d,7000);player.addEventListener('ended',d)})}}
+function finish(){bot(D.sys[talk.n%2?'end2':'end1']);talk.over=true;today().talk++;S.tk[talk.d.id]={n:(S.tk[talk.d.id]?.n||0)+1,last:Date.now(),...(talk.ziel.length?{z:Math.max(S.tk[talk.d.id]?.z||0,talk.z.size)}:{})};markDay()}
 function nextTurn(){
   const T=talk;T.i++;T.tries=0;
   if(T.phase==='topic'){if(T.i<(T.short?Math.min(3,T.d.turns.length):T.d.turns.length))return bot(T.d.turns[T.i].r);if(T.short)return finish();T.phase='words';T.i=0}
@@ -344,36 +401,37 @@ function mend(v,n){let t=v;for(const x of n){if(!x.good||/[…/]/.test(x.bad+x.g
 function answer(v){
   const T=talk;T.n++;T.log.push({w:'me',sv:v});for(const id of T.words)if(!T.used.includes(id)&&uses(BY[id],v))T.used.push(id);
   if(T.ai)return aiAnswer(v);
-  const n=check(v);T.log.push(n.length?{w:'fix',html:notes(n),say:n.flatMap(x=>[...(x.good&&!/[…/]/.test(x.good)?[['Besser:','de'],[x.good,'sv']]:[]),...parts(x.why)])}:null);if(!n.length)T.log.pop();else T.log.at(-1).fh=FH.add({sv:mend(v,n),me:v,note:n.map(x=>x.why),src:'Gespräch'});
+  const n=check(v);T.log.push(n.length?{w:'fix',html:notes(n),say:n.flatMap(x=>[...(x.good&&!/[…/]/.test(x.good)?[['Besser:','de'],[x.good,'sv']]:[]),...parts(x.why)])}:null);if(!n.length)T.log.pop();else T.sol=mend(v,n),nix('',T.sol),T.log.at(-1).fh=FH.add({sv:T.sol,me:v,note:n.map(x=>x.why),src:'Gespräch'});
   if(T.phase==='topic'){
     const t=T.d.turns[T.i];
     if(!match(t.ok,v)&&T.tries<1){T.tries++;bot(D.sys.again);T.log.push({w:'fix',good:1,say:[['Zum Beispiel:','de'],[t.m,'sv']],html:`Zum Beispiel: <b lang="sv">${esc(t.m)}</b>`})}
     else if(!match(t.ok,v)){bot(D.sys.go);nextTurn()}
-    else{const r=t.re.find(r=>match(r[0],v));bot(r?[r[1],r[2]]:t.def);nextTurn()}
+    else{if(T.ziel[T.i])T.z.add(T.i);if(!n.length){T.sol=v;yay('',v,T.voice)}const r=t.re.find(r=>match(r[0],v));bot(r?[r[1],r[2]]:t.def);nextTurn()}
   }else{
     const w=BY[T.extra[T.i]],has=uses(w,v),sent=norm(v).split(' ').length>=3&&hasVerb(v);
     if((!has||!sent)&&T.tries<1){T.tries++;bot(D.sys[has?'short':'wordno']);T.log.push({w:'fix',good:1,say:[['Zum Beispiel:','de'],[w.ex,'sv']],html:`Zum Beispiel: <b lang="sv">${esc(w.ex)}</b>`})}
-    else{if(has&&sent&&!n.length)T.log.push({w:'fix',good:1,html:'Diesen Satz verstehe ich gut.'}),yay('','',T.voice);nextTurn()}
+    else{if(has&&sent&&!n.length)T.log.push({w:'fix',good:1,html:'Diesen Satz verstehe ich gut.'}),T.sol=v,yay('',v,T.voice);nextTurn()}
   }
   drawTalk();
 }
 async function aiAnswer(v){
   const T=talk;T.busy=true;T.hist.push({role:'user',text:v});drawTalk();
-  let r;try{const m=await import('./ai.js?v=07be25d9');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d,words:T.words.map(i=>BY[i].sv),spoken:T.voice}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
+  let r;try{const m=await import('./ai.js?v=91501180');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}
   if(talk!==T)return;T.busy=false;if(!r.error&&r.corrected)T.log.findLast(m=>m.w==='me').corr=r.corrected;
   if(r.error){T.hist.pop();T.log.pop();T.n--;T.log.push({w:'fix',html:esc(r.error)+' <button class="tr" id="plain" style="color:var(--lake);font-weight:600;min-height:44px">Ohne KI weiterreden</button>'});if(T.voice)Object.assign(V,{pr:null,text:v,st:V.dict?'idle':'check',msg:''});drawTalk(false);if($('#a'))$('#a').value=v;$$('#plain').forEach(b=>b.onclick=()=>plain());return}
   if(r.corrected&&norm(r.corrected)!==norm(v)||r.notes.length)T.log.push({w:'fix',say:[...(r.corrected&&norm(r.corrected)!==norm(v)?[['Besser:','de'],[r.corrected,'sv']]:[]),...r.notes.flatMap(parts)],html:(r.corrected&&norm(r.corrected)!==norm(v)?`<div>Besser: <b lang="sv">${esc(r.corrected)}</b></div>`:'')+r.notes.map(n=>`<div>${esc(n)}</div>`).join('')});
   if(T.log.at(-1).w==='fix'&&r.practice?.sv)T.log.at(-1).fh=FH.add({sv:r.practice.sv,de:r.practice.de,me:v,note:r.notes,src:'Gespräch'});
-  if(T.log.at(-1).w!=='fix')T.log.push({w:'fix',good:1,say:[['Bra!','sv']],html:'Richtig, daran gibt es nichts zu verbessern.'}),yay('','',T.voice);
+  if(T.log.at(-1).w==='fix'){T.sol=r.corrected&&norm(r.corrected)!==norm(v)?r.corrected:'';nix('',T.sol)}else T.sol=v,T.log.push({w:'fix',good:1,say:[['Bra!','sv'],[v,'sv']],html:'Richtig, daran gibt es nichts zu verbessern.'}),yay('',v,T.voice);
+  for(const g of r.goals||[])if(T.ziel[g-1])T.z.add(g-1);
   T.hist.push({role:'assistant',text:r.sv});bot([r.sv,r.de]);
-  if(T.n>=(T.short?3:10)){finish()}else if(!aiLeft()){if(T.n>=(T.short?2:4))finish();else return plain()}
+  if(T.n>=(T.short?3:10)||T.ziel.length&&T.z.size===T.ziel.length){finish()}else if(!aiLeft()){if(T.n>=(T.short?2:4))finish();else return plain()}
   drawTalk();
 }
 // Prüft einen geschriebenen Satz mit KI. Ohne KI oder ohne Kontingent kommt null zurück.
 async function judge({model:target,...o}){
   if(!aiOn()||!aiLeft()||!navigator.onLine)return null;
-  let r;try{const m=await import('./ai.js?v=07be25d9');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
+  let r;try{const m=await import('./ai.js?v=91501180');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}return r}
 function plain(){const T=talk;T.ai=false;T.phase='topic';T.i=0;T.tries=0;bot(T.d.turns[0].r);drawTalk()}
 
@@ -388,21 +446,22 @@ const hush=()=>{const s=window.speechSynthesis;if(s&&(s.speaking||s.pending))s.c
 function vStop(){++V.no;clearTimeout(V.t);if(V.st==='idle'||V.st==='check')V.pt='';const r=V.rec;V.rec=null;if(r){r.onstart=r.onresult=r.onerror=r.onend=null;try{r.abort()}catch{}}if(V.st==='say'||V.st==='hear')hush();V.st='idle'}
 async function vSay(t,l){
   if(await speak(t,l)||l!=='sv')return;
-  if(LINE[t]===undefined){if(!V.told){V.told=true;toast(NOVOICE)}return}
-  await play('d:'+t,true);if(player.paused)return;await new Promise(r=>{const d=()=>{for(const e of['ended','pause'])player.removeEventListener(e,d);clearTimeout(z);r()},z=setTimeout(d,9000);for(const e of['ended','pause'])player.addEventListener(e,d)})}
+  const ks=aufn(t),no=V.no;if(!ks)return stumm(true);
+  for(const k of ks){await play(k,true);await ausgespielt();if(no!==V.no)return}}
 // Liest alles vor, was seit der letzten eigenen Nachricht dazukam, und hört danach zu.
 async function vTurn(){
   const T=talk;vStop();const no=V.no;V.st='say';V.text='';V.msg='';vDraw();
   const me=T.log.findLastIndex(m=>m.w==='me');
   if(V.pr){V.st='think';vDraw();await V.pr;if(no!==V.no)return;V.pr=null;V.st='say';const mm=T.log[me];for(const w of weak(mm?.pr)){const c=(mm.corr||mm.sv).split(/(?<=[.!?])\s+/).find(t=>norm(t).split(' ').includes(norm(w.w)));FH.add({k:'a',w:w.w,score:w.s,sv:c||w.w,src:'Aussprache'})}drawTalk(false)}
-  const q=[...weak(T.log[me]?.pr).flatMap(w=>[['Übe die Aussprache von','de'],[w.w,'sv']]),...T.log.slice(me+1).flatMap(m=>m.w==='bot'?[[m.sv,'sv']]:m.say||[])];
+  const wdh=T.sol&&!T.log.slice(me+1).some(m=>m.say?.some(x=>x[0]===T.sol))?[[T.sol,'sv']]:[];T.sol='';
+  const q=[...wdh,...weak(T.log[me]?.pr).flatMap(w=>[['Übe die Aussprache von','de'],[w.w,'sv']]),...T.log.slice(me+1).flatMap(m=>m.w==='bot'?[[m.sv,'sv']]:m.say||[])];
   for(const x of q){await vSay(...x);if(no!==V.no)return}
   V.st='idle';vDraw();if(!T.over&&V.ok&&!V.dict)listen(); // Beim ersten Mal muss man tippen, damit das iPad nach dem Mikrofon fragen darf
 }
 async function listen(more){
   if(azOn())return listenAz(more);
   if(!SR||!talk||talk.busy)return;const again=V.miss>0&&V.ok,old=more?V.text+' ':'';
-  vStop();hush();const no=V.no;V.st='hear';V.text=old.trim();V.msg='';vDraw();
+  vStop();hush();sitzung(true);const no=V.no;V.st='hear';V.text=old.trim();V.msg='';vDraw();
   if(again){await vSay('Ja?','sv');if(no!==V.no)return}
   let all='',err='';const r=V.rec=new SR();r.lang='sv-SE';r.interimResults=true;r.continuous=false;
   const done=()=>{if(no!==V.no)return;clearTimeout(V.t);vStop();all=all.trim();if(!all)return deaf(err);V.miss=0;V.clips=[];V.text=old+all;V.st='check';vDraw();V.t=setTimeout(vSend,3000)};
@@ -435,7 +494,7 @@ function vDraw(){
 }
 
 /* Aussprache mit Azure Speech, freiwillig */
-const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=07be25d9'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
+const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=91501180'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
 let actx=null;const audio=()=>{if(!actx||actx.state==='closed'){const C=window.AudioContext||window.webkitAudioContext;try{actx=new C({sampleRate:16000})}catch{actx=new C()}}if(actx.state!=='running')actx.resume().catch(()=>{});return actx};
 const weak=p=>p?p.words.filter(w=>w.s<70).sort((a,b)=>a.s-b.s).slice(0,2):[];
 const prHtml=(m,i,T)=>`<div class="pr"><b>Aussprache: ${m.pr.score} von 100</b><div class="chips">${m.pr.words.map(w=>`<button lang="sv" class="chip ${w.s>=80?'hi':w.s>=60?'':'lo'}" data-pw="${esc(w.w)}" aria-label="${esc(w.w)}, ${w.s} von 100, anhören">${esc(w.w)} <small>${w.s}</small></button>`).join('')}</div>${T.over||!T.voice||!azOn()?'':`<button class="tr" data-pp="${i}">${m.corr&&norm(m.corr)!==norm(m.sv)?'Verbesserten Satz':'Satz'} nachsprechen</button>`}</div>`;
@@ -445,7 +504,7 @@ async function rateClips(T,clips){
   const m=T.log.findLast(m=>m.w==='me');if(words.length&&m)m.pr={score:Math.round(words.reduce((a,w)=>a+w.s,0)/words.length),words};else if(talk===T)toast('Die Aussprache konnte diesmal nicht geprüft werden.')}
 // Nimmt auf und liefert {text,pcm} oder null, wenn abgebrochen wurde oder etwas schiefging.
 async function capture(){
-  const no=V.no,ctx=audio();V.st='wait';vDraw();let L;try{L=await azLib()}catch{L=null}if(no!==V.no)return null;
+  sitzung(true);const no=V.no,ctx=audio();V.st='wait';vDraw();let L;try{L=await azLib()}catch{L=null}if(no!==V.no)return null;
   const h=L&&(V.rec=L.hear({...azKey(),ctx,onReady:()=>{if(no===V.no){V.st='hear';V.ok=true;vDraw()}},onText:t=>{if(no!==V.no)return;const o=$('#vt2');if(o&&!V.pt)o.textContent=V.old+t}}));
   const r=h?await h.result:{err:'net'};if(no!==V.no)return null;vStop();
   if(r.text)return r;V.pt='';
@@ -463,7 +522,7 @@ function pronTask(q,end){
   const b=$('#pm'),o=$('#ps');let h=null;$('#pk').onclick=()=>{vStop();end(null,q.sv,'',{head:'<b>Übersprungen.</b> Der Eintrag bleibt offen.'})};
   const say=(t,off)=>{o.textContent=t;b.disabled=!!off;b.classList.remove('hear')};
   b.onclick=async()=>{
-    if(h){h.stop();return}vStop();hush();const no=V.no,ctx=audio(),live=()=>no===V.no&&b.isConnected;say('Einen Moment, das Mikrofon startet …',true);
+    if(h){h.stop();return}vStop();hush();sitzung(true);const no=V.no,ctx=audio(),live=()=>no===V.no&&b.isConnected;say('Einen Moment, das Mikrofon startet …',true);
     let L;try{L=await azLib()}catch{}if(!live())return;
     h=L&&(V.rec=L.hear({...azKey(),ctx,onReady:()=>{if(live()){say('Ich höre zu. Tippe noch einmal, wenn du fertig bist.');b.classList.add('hear')}},onText(){}}));
     const r=h?await h.result:{err:'net'};h=null;if(!live())return;V.rec=null;
@@ -577,7 +636,7 @@ function more(){
   <section class="sec"><h2>Lernen</h2><div class="set"><label><span class="t">Umfang pro Tag<small>Auf der Seite Heute kannst du jeden Tag wechseln</small></span><select id="s-kz"><option value="">Ganzer Tag</option><option value="1" ${s.kurz?'selected':''}>Kurzer Tag, etwa 10 Minuten</option></select></label><label><span class="t">Neue Wörter pro Tag</span><select id="s-n">${[4,6,8,10,15,20].map(n=>`<option ${n===s.perDay?'selected':''}>${n}</option>`).join('')}</select></label>
   <label><span class="t">Reihenfolge<small>Normalerweise erst A1, dann A2, dann B1</small></span><select id="s-l"><option value="auto">Von A1 aufwärts</option><option value="A2">Gleich mit A2 beginnen</option><option value="B1">Gleich mit B1 beginnen</option></select></label>
   <label><span class="t">Aussprache automatisch abspielen</span><input type="checkbox" id="s-a" ${s.autoplay?'checked':''}></label>
-  <label><span class="t">Wichtel bei richtigen Antworten<small>Ein Tomte tanzt, purzelt oder fährt vorbei, und die Lösung wird vorgelesen</small></span><select id="s-t">${[['ton','Mit Ton'],['leise','Ohne Ton'],['aus','Aus']].map(([v,t])=>`<option value="${v}" ${s.tomte===v?'selected':''}>${t}</option>`).join('')}</select></label></div></section>
+  <label><span class="t">Wichtel<small>Er feiert oder schüttelt den Kopf und wiederholt immer laut die richtige Lösung</small></span><select id="s-t">${[['ton','Mit Jubelklang'],['leise','Ohne Jubelklang'],['aus','Aus']].map(([v,t])=>`<option value="${v}" ${s.tomte===v?'selected':''}>${t}</option>`).join('')}</select></label></div></section>
   <section class="sec"><h2>Einstufungstest</h2><p class="mut">Finde schnell heraus, was du schon kannst, damit du es nicht noch einmal lernen musst.</p><div class="row"><a class="btn line" href="#test">Wörter testen</a>${S.test.g?`<span class="mut">Grammatik: erledigt am ${new Date(S.test.g).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</span>`:'<a class="btn line" href="#gtest">Grammatik testen</a>'}</div></section>
   <section class="sec"><h2>Freies Gespräch mit KI</h2><p class="mut">Freiwillig. Ohne KI funktioniert alles andere genauso. Mit einem eigenen API-Schlüssel aus der <a href="https://platform.claude.com/" target="_blank" rel="noopener" style="color:var(--lake)">Claude Console</a> antwortet Pelle frei und korrigiert jeden Satz. Abgerechnet wird über das Guthaben dort.</p>
   <div class="set"><label><span class="t">KI einschalten</span><input type="checkbox" id="s-ai" ${s.ai?'checked':''}></label><div class="f"><span class="t"><label for="s-key">API-Schlüssel</label><small>Bleibt nur auf diesem Gerät und geht nur an Anthropic. Er ist in keiner Sicherung enthalten.</small></span><input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(s.key)}"></div>
@@ -586,18 +645,21 @@ function more(){
   <section class="sec"><h2>Aussprache prüfen</h2><p class="mut">Freiwillig. Mit einem Schlüssel von Microsoft Azure bewertet Pelle beim Sprechen jedes Wort mit 0 bis 100 Punkten. Die Satzmelodie und die schwedischen Worttöne prüft Azure nicht.</p>
   <div class="set"><div class="f"><span class="t"><label for="s-az">Azure-Speech-Schlüssel</label><small>Bleibt nur auf diesem Gerät und ist in keiner Sicherung enthalten. Deine Aufnahmen beim Sprechen gehen dann an Microsoft.</small></span><input id="s-az" type="password" autocomplete="off" value="${esc(s.azKey)}"></div>
   <label><span class="t">Region<small>Dieselbe wie bei deiner Speech-Ressource</small></span><select id="s-rg">${['westeurope','germanywestcentral','swedencentral','northeurope','francecentral','italynorth','norwayeast','switzerlandnorth','switzerlandwest','uksouth'].map(r=>`<option ${r===s.azRegion?'selected':''}>${r}</option>`).join('')}</select></label></div><div class="row" style="margin-top:12px"><button class="btn line" id="s-pb">Verbindung testen</button></div></section>
-  <section class="sec"><h2>Schwedische Stimme</h2><p class="mut">${svVoice?`KI-Antworten und deine eigenen Wörter spricht dein Gerät selbst, zurzeit mit der Stimme „${esc(svVoice.name)}“. Alles andere ist als Aufnahme dabei.`:'KI-Antworten und deine eigenen Wörter spricht dein Gerät selbst. '+NOVOICE+' '+VOICEHELP}</p>${svVoice?'<div class="row"><button class="btn line" id="vt">Stimme testen</button></div>':''}</section>
+  <section class="sec"><h2>Ton prüfen</h2><p class="mut">Wörter, Sätze, Grammatik und vorbereitete Gespräche sind Aufnahmen und brauchen keine Stimme auf dem Gerät. Nur freie Antworten der KI, ihre Verbesserungen, deutsche Erklärungen und deine eigenen Wörter spricht das Gerät selbst.</p><div class="row"><button class="btn line" id="t-1">Aufnahme anhören</button><button class="btn line" id="t-2">Gerätestimme anhören</button></div><p id="t-s" role="status" style="margin-top:12px"></p></section>
   <section class="sec"><h2>Sicherung</h2><p class="mut">Dein Fortschritt liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung in „Dateien“.</p><div class="row"><button class="btn" id="exp">Sicherung speichern</button><label class="btn line">Sicherung laden<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
   <details class="cl" ${CL.on?'open':''}><summary>Automatisch in ein privates GitHub-Repository sichern (freiwillig)</summary><p class="mut">Dafür brauchst du ein eigenes <b>privates</b> Repository, nicht das der App, und einen Zugriffsschlüssel (Fine-grained token), der nur für dieses eine Repository gilt und bei „Contents“ lesen und schreiben darf. Der Schlüssel bleibt nur auf diesem Gerät.</p>
   <div class="set"><div class="f"><span class="t"><label for="c-r">Repository</label><small>Zum Beispiel name/mein-lernstand</small></span><input id="c-r" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(CL.repo||'')}"></div><div class="f"><span class="t"><label for="c-t">Zugriffsschlüssel</label></span><input id="c-t" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(CL.token||'')}"></div></div>
   <p class="mut" id="c-s" role="status">${cloudOn()?CL.last?'Zuletzt gesichert: '+new Date(CL.last).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'Eingerichtet, aber noch nicht gesichert.':''}${CL.err?' '+esc(CL.err):''}</p><div class="row"><button class="btn line" id="c-go">${cloudOn()?'Jetzt sichern':'Einschalten'}</button>${CL.repo?'<button class="btn line" id="c-off">Ausschalten und Schlüssel löschen</button>':''}</div></details></section>
-  <section class="sec"><h2>Über die App</h2><p><b>Version ${VERSION}</b></p><div class="row"><button class="btn line" id="vs">Nach neuer Version suchen</button></div><p class="mut">${W.length} Wörter, ${G.length} Grammatiklektionen, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die schwedischen Aufnahmen stammen von einer Computerstimme. In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></section></div>`;
+  <section class="sec"><h2>Über die App</h2><p><b>Version ${VERSION}</b></p><div class="row"><button class="btn line" id="vs">Nach neuer Version suchen</button></div><p class="mut">${W.length} Wörter, ${G.length} Grammatiklektionen, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die schwedischen Aufnahmen stammen von einer Computerstimme (Supertonic 3). In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></section></div>`;
   $('#s-l').value=s.level;$('#s-m').value=s.model;const cost=()=>{$('#cost').textContent='Pro Nachricht grob geschätzt '+MODELS.find(m=>m[0]===$('#s-m').value)[2]};cost();
   const set=(id,k,f)=>$(id).addEventListener('change',e=>{s[k]=f(e.target);save();ses=null;if(k==='model')cost();if(k==='ai'&&s.ai&&!s.key)toast('Trag noch deinen API-Schlüssel ein.')});
   set('#s-n','perDay',e=>+e.value);set('#s-l','level',e=>e.value);set('#s-a','autoplay',e=>e.checked);set('#s-kz','kurz',e=>!!e.value);set('#s-t','tomte',e=>e.value);$('#s-t').addEventListener('change',()=>yay('m:Hej! Jag heter Tomte.','Hej! Jag heter Tomte.'));set('#s-ai','ai',e=>e.checked);set('#s-key','key',e=>e.value.trim());set('#s-m','model',e=>e.value);set('#s-x','limit',e=>+e.value);set('#s-az','azKey',e=>e.value.trim());set('#s-rg','azRegion',e=>e.value);
   $('#s-pb').onclick=async e=>{const b=e.currentTarget;if(!s.azKey)return toast('Trag zuerst den Schlüssel ein.');b.disabled=true;b.textContent='Wird getestet …';let ok=false;try{ok=await(await azLib()).probe(azKey())}catch{}b.disabled=false;b.textContent='Verbindung testen';toast(ok?'Die Verbindung zu Azure steht.':'Azure antwortet nicht. Prüf Internet, Schlüssel und Region.')};
   $('#vs').onclick=async()=>{const v=await newer();v===null?toast('Keine Verbindung. Versuch es später noch einmal.'):v?location.reload():toast(`Du hast die neueste Version (${VERSION}).`)};
-  $('#vt')?.addEventListener('click',()=>speak('Hej! Jag heter Pelle och jag pratar svenska.'));
+  const ts=t=>{const o=$('#t-s');if(o)o.textContent=t};
+  $('#t-1').onclick=async()=>{ts('Einen Moment …');await play('s:hej',true);await pause(400);ts(player.currentTime>0&&!player.error?'Die Aufnahme läuft. Falls du nichts hörst: Stell lauter und schau, ob das Gerät mit Kopfhörern oder einem Lautsprecher verbunden ist.':'Die Aufnahme startet nicht. Schließ die App ganz, öffne sie mit Internet neu und lass sie einige Minuten offen.')};
+  $('#t-2').onclick=async()=>{ts('Die Gerätestimme spricht …');const ok=await speak('Hej! Jag heter Pelle och jag pratar svenska.'),l=svVoices(),n=l.length?`Für die App sichtbar: ${l.map(v=>v.name).join(', ')}.`:'Die App sieht keine schwedische Stimme. Safari zeigt nachgeladene Stimmen oft nicht an.';
+    ts(ok?`Das Gerät hat gesprochen${svVoice&&!TON.ohne?` (${svVoice.name})`:''}. ${n} Falls du nichts gehört hast: Schalte im Kontrollzentrum den Stummmodus aus (Glocke) und stell lauter, während die Stimme spricht.`:`Das Gerät hat nicht gesprochen. ${n} ${laut()?'Schließ die App ganz und öffne sie neu. Hilft das nicht, starte das Gerät neu.':VOICEHELP}`)};
   $('#c-go').onclick=async()=>{const repo=$('#c-r').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/(\.git)?\/?$/,''),token=$('#c-t').value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token)return toast('Trag Repository und Zugriffsschlüssel ein.');
     setCloud({repo,token,on:true,err:''});$('#c-go').disabled=true;$('#c-s').textContent='Wird gesichert …';const e=await cloudNow();if(e&&!CL.last)setCloud({on:false});if(location.hash==='#mehr'){more();$('.cl').open=true}toast(e||'Der Lernstand ist gesichert.')};
   $('#c-off')?.addEventListener('click',()=>{forget();more();toast('Ausgeschaltet. Der Schlüssel ist von diesem Gerät gelöscht.')});
@@ -630,10 +692,10 @@ function route(){const [h,sub]=(location.hash.slice(1)||'heute').split('/');if(h
     if(!W[0].im||typeof A._!=='object')throw 0}
   catch{main.innerHTML='<div class="wrap"><h1>Das hat nicht geklappt</h1><p>Die Wörter konnten nicht geladen werden. Prüf, ob alle Dateien hochgeladen sind, und lade die Seite neu.</p></div>';return}
   for(const w of W)BY[w.id]=w;VER=A._;delete A._;for(const k in A)if(k.startsWith('d:'))LINE[k.slice(2)]=1;
-  initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>d.turns.map(t=>t.m)),...G.flatMap(g=>[...g.ex,...g.o].map(e=>e[0]).concat(g.f[2],[...g.w,...g.c].map(e=>e[1].replace(/[[\]|]+/g,' ')),g.u.map(e=>e[2].replace(/[[\]|]+/g,' '))).concat(g.g.map(e=>e[0]+e[1]+e[2])))]);
-  T=texte({$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,learnNow,addOwn,ownForm,full,okLv,learned,LV,field,bindKeys,playBtn,yay,W:()=>W,S:()=>S});
+  initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>[...d.turns.map(t=>t.m),...(d.p||[]).map(p=>p[0])]),...G.flatMap(g=>[...g.ex,...g.o].map(e=>e[0]).concat(g.f[2],[...g.w,...g.c].map(e=>e[1].replace(/[[\]|]+/g,' ')),g.u.map(e=>e[2].replace(/[[\]|]+/g,' '))).concat(g.g.map(e=>e[0]+e[1]+e[2])))]);
+  T=texte({$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,learnNow,addOwn,ownForm,full,okLv,learned,LV,field,bindKeys,playBtn,yay,nix,W:()=>W,S:()=>S});
   for(const g of G)Object.assign(HT,g.h);
-  GR=grammatik({$,$$,esc,ic,pic,main,norm,formsOf,G,A,BY,play,drawNav,today,save,learned,LV,field,bindKeys,playBtn,check,notes,same,tap:T.tap,mix:T.mix,quiet:T.quiet,judge,yay,err:e=>FH.add(e),pron:pronTask,lvl:cur,hints:p=>(HT[p]||[]).map(h=>h[0]==='='?{id:h,sv:h.slice(1).split('|')[0],de:h.split('|')[1]}:BY[h]).filter(Boolean),can:k=>!!k&&!!(A[k]||svVoice),W:()=>W,S:()=>S});
+  GR=grammatik({$,$$,esc,ic,pic,main,norm,formsOf,G,A,BY,play,drawNav,today,save,learned,LV,field,bindKeys,playBtn,check,notes,same,tap:T.tap,mix:T.mix,quiet:T.quiet,judge,yay,nix,err:e=>FH.add(e),pron:pronTask,lvl:cur,hints:p=>(HT[p]||[]).map(h=>h[0]==='='?{id:h,sv:h.slice(1).split('|')[0],de:h.split('|')[1]}:BY[h]).filter(Boolean),can:k=>!!k&&!!(A[k]||laut()||k.startsWith('m:')&&aufn(k.slice(2))),ERSATZ,W:()=>W,S:()=>S});
   FH=fehler({kurz,left:()=>Math.max(1,sentGoal()-sentN()),count:()=>{today().f=(today().f||0)+1;markDay()},$,$$,esc,ic,main,norm,drawNav,save,toast,playBtn,tap:T.tap,GR,dayStart,DAY,azOn,halt:()=>{vStop();stop()},S:()=>S});
   E=einstufung({$,$$,esc,ic,pic,main,norm,dist,G,GR,play,playBtn,drawNav,today,save,toast,LV,FELDER,isNew,full,senses,W:()=>W,S:()=>S,reset:()=>{ses=null}});
   ownIn();addEventListener('hashchange',route);route();if(cloudOn())cloudNow().then(()=>{if(location.hash.slice(1)==='heute'||!location.hash)home()});

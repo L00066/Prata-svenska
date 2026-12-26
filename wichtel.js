@@ -1,13 +1,13 @@
-// Ein Tomte, der schwedische Hauswichtel, tanzt und jubelt nach jeder richtigen Antwort. Eigene Zeichnung.
+// Ein Tomte, der schwedische Hauswichtel, feiert richtige Antworten und schüttelt bei Fehlern den Kopf. Eigene Zeichnung.
 const RUFE=['Hurra!','Bra jobbat!','Heja!','Jippi!','Toppen!','Snyggt!','Precis!','Vad bra!'],TANZ=['hopp','snurr','spark'],TOUR=['purzel','auto','rad'];
 const FARBEN=['#f7bd3f','#2478b5','#c8352a','#3f9a5f'];
 const bild=`<svg viewBox="0 0 120 170" aria-hidden="true"><ellipse class="tw-s" cx="60" cy="164" rx="30" ry="4.5" fill="#000" opacity=".16"/>
 <g class="tw-k"><g class="tw-bl"><path d="M50 132v20" stroke="#5b6b75" stroke-width="11" stroke-linecap="round"/><path d="M36 162c0-7 5-10 12-10h8v10z" fill="#5a3a22"/></g><g class="tw-br"><path d="M70 132v20" stroke="#5b6b75" stroke-width="11" stroke-linecap="round"/><path d="M84 162c0-7-5-10-12-10h-8v10z" fill="#5a3a22"/></g>
 <g class="tw-al"><path d="M38 98 18 84" stroke="#2f6d8f" stroke-width="12" stroke-linecap="round"/><circle cx="14" cy="81" r="8" fill="#c8352a"/></g><g class="tw-ar"><path d="M82 98l20-14" stroke="#2f6d8f" stroke-width="12" stroke-linecap="round"/><circle cx="106" cy="81" r="8" fill="#c8352a"/></g>
 <path d="M60 78c-20 0-29 24-29 50 0 10 58 10 58 0 0-26-9-50-29-50z" fill="#2f6d8f"/><path d="M31 122c10 6 48 6 58 0v7c0 9-58 9-58 0z" fill="#f7bd3f"/>
-<circle cx="60" cy="70" r="21" fill="#f3c6a5"/><path d="M39 70c-3 26 9 48 21 54 12-6 24-28 21-54-5 7-13 9-21 9s-16-2-21-9z" fill="#f4f1ea"/><path d="M50 88c1 10 4 19 8 26M70 88c-1 10-4 19-8 26M60 90v26" stroke="#d9d3c6" stroke-width="2" fill="none" stroke-linecap="round"/>
-<path d="M46 66q4-5 8 0M66 66q4-5 8 0" stroke="#4a2f20" stroke-width="2.600" fill="none" stroke-linecap="round"/><circle cx="44" cy="73" r="4" fill="#ee9a86"/><circle cx="76" cy="73" r="4" fill="#ee9a86"/><path d="M52 80q8 9 16 0z" fill="#8a2b22"/><ellipse cx="60" cy="74" rx="6.500" ry="5.500" fill="#e79d7c"/>
-<g class="tw-h"><path d="M35 60C40 34 50 14 74 4c4-1 6 3 3 6-5 6-4 14 0 22 4 9 7 18 8 28z" fill="#c8352a"/><path d="M33 57c14-7 40-7 54 0 3 2 2 9-2 9-15-6-35-6-50 0-4 0-5-7-2-9z" fill="#f4f1ea"/><circle cx="77" cy="7" r="6" fill="#f4f1ea"/></g></g></svg>`;
+<g class="tw-kopf"><circle cx="60" cy="70" r="21" fill="#f3c6a5"/><path d="M39 70c-3 26 9 48 21 54 12-6 24-28 21-54-5 7-13 9-21 9s-16-2-21-9z" fill="#f4f1ea"/><path d="M50 88c1 10 4 19 8 26M70 88c-1 10-4 19-8 26M60 90v26" stroke="#d9d3c6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<g class="tw-ges"><path class="tw-zu" d="M46 66q4-5 8 0M66 66q4-5 8 0" stroke="#4a2f20" stroke-width="2.600" fill="none" stroke-linecap="round"/><g class="tw-auf"><circle cx="50" cy="67.500" r="2.800" fill="#4a2f20"/><circle cx="70" cy="67.500" r="2.800" fill="#4a2f20"/><path d="M53.500 83.500q6.500-4 13 0" stroke="#8a2b22" stroke-width="2.600" fill="none" stroke-linecap="round"/></g><circle cx="44" cy="73" r="4" fill="#ee9a86"/><circle cx="76" cy="73" r="4" fill="#ee9a86"/><path class="tw-zu" d="M52 80q8 9 16 0z" fill="#8a2b22"/><ellipse cx="60" cy="74" rx="6.500" ry="5.500" fill="#e79d7c"/></g>
+<g class="tw-h"><path d="M35 60C40 34 50 14 74 4c4-1 6 3 3 6-5 6-4 14 0 22 4 9 7 18 8 28z" fill="#c8352a"/><path d="M33 57c14-7 40-7 54 0 3 2 2 9-2 9-15-6-35-6-50 0-4 0-5-7-2-9z" fill="#f4f1ea"/><circle cx="77" cy="7" r="6" fill="#f4f1ea"/></g></g></g></svg>`;
 let box=null,z=0,ctx=null,sack=[],vorher='',halt=null;
 const ruhig=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Alle sechs Auftritte kommen gemischt dran, bevor sich einer wiederholt.
@@ -22,6 +22,12 @@ export function weg(){const el=box;if(!el)return;box=null;halt?.();halt=null;cle
 // Wer weitertippt, will weiter: Dann verschwindet der Wichtel sofort. Anhören darf man trotzdem.
 document.addEventListener('click',e=>{if(box&&e.target.closest?.('button,a')&&!e.target.closest('.play,[data-play],[data-say]'))weg()},true);
 const sicher=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TROST=['Nästan!','Inte riktigt!','Försök igen!','Hoppsan!','Snart sitter det!'];
+// Bei einem Fehler: kurzes, stummes Kopfschütteln mit einem aufmunternden Wort
+export function nej(satz=''){
+  if(box){halt?.();halt=null;box.remove();clearTimeout(z)}
+  const el=box=document.createElement('div');el.className='tw tw-nej';el.dataset.art='nej';el.setAttribute('aria-hidden','true');
+  el.innerHTML=`<span class="tw-r" lang="sv">${TROST[Math.floor(Math.random()*TROST.length)]}${satz?`<small>${sicher(satz)}</small>`:''}</span><div class="tw-w">${bild}</div>`;document.body.append(el);z=setTimeout(()=>{if(box===el)weg()},Math.max(2500,1800+satz.length*70))}
 export function jubel({ton,satz='',art}={}){
   if(box){halt?.();halt=null;box.remove();clearTimeout(z)}
   let a=art||naechster();if(ruhig()&&TOUR.includes(a))a='hopp';const el=box=document.createElement('div'),ruf=RUFE[Math.floor(Math.random()*RUFE.length)];el.setAttribute('aria-hidden','true');if(ton)klang(a);
@@ -30,7 +36,7 @@ export function jubel({ton,satz='',art}={}){
     halt=tour(el,a,Math.min(7500,Math.max(4600,3400+satz.length*55)),()=>{if(box===el)weg()});return}
   el.className='tw tw-'+a;el.dataset.art=a;
   const konf=Array.from({length:12},(_,i)=>`<i style="--x:${Math.round(Math.cos(i/12*6.28)*(78+Math.random()*30))}px;--y:${Math.round(-60-Math.random()*70)}px;--r:${Math.round(Math.random()*540)}deg;background:${FARBEN[i%4]};animation-delay:${(.1+Math.random()*.25).toFixed(2)}s"></i>`).join('');
-  el.innerHTML=`<span class="tw-r" lang="sv">${ruf}</span>${konf}<div class="tw-w">${bild}</div>`;document.body.append(el);z=setTimeout(()=>{if(box===el)weg()},2400)}
+  el.innerHTML=`<span class="tw-r" lang="sv">${ruf}${satz?`<small>${sicher(satz)}</small>`:''}</span>${konf}<div class="tw-w">${bild}</div>`;document.body.append(el);z=setTimeout(()=>{if(box===el)weg()},Math.max(2400,1900+satz.length*70))}
 
 /* ---------- Touren am unteren Rand: Purzelbaum, Auto, Fahrrad ---------- */
 // Seitenansicht mit beweglichen Armen und Beinen. Koordinaten: Boden y=0, nach oben negativ, Blick nach rechts.
@@ -55,9 +61,9 @@ function tour(el,art,dauer,fertig){
   el.insertAdjacentHTML('beforeend',`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><ellipse class="schatten" ry="5" fill="#000" opacity=".15"/><g class="welt">${wagen?'<g class="rauch"></g>':''}<g class="fig">${arm(1)}${bein(1)}</g>${velo?fahrrad:''}<g class="fig">${rumpf}${bein()}${arm()}</g>${wagen?auto:''}${kugel}</g></svg>`);
   const q=c=>el.querySelector(c),welt=q('.welt'),schatten=q('.schatten'),ball=q('.kugel'),figs=[...el.querySelectorAll('.fig')],[a2,a1]=el.querySelectorAll('.arm'),[b2,b1]=el.querySelectorAll('.bein'),rf=q('.rumpf'),hut=q('.hut'),blase=q('.tw-b'),raeder=[...el.querySelectorAll('.rad')];
   const teil=(g,a,b,l,dir,w=0)=>{const[k,e]=glied(a,b,l,dir);g.firstElementChild.setAttribute('d',bogen(a,k,e));g.lastElementChild.setAttribute('transform',`translate(${e[0].toFixed(1)} ${e[1].toFixed(1)}) rotate(${w})`)};
-  function pose({hx=0,hy=-33,w=0,hand1,hand2,fuss1,fuss2,lb=18,la=18,dreh1=0,dreh2=0,huetchen=0}){
+  function pose({hx=0,hy=-33,w=0,hand1,hand2,fuss1,fuss2,lb=18,la=18,la2=la,dreh1=0,dreh2=0,huetchen=0}){
     const a=w*G,sch=R(a,1,-37),S=[hx+sch[0],hy+sch[1]];rf.setAttribute('transform',`translate(${hx.toFixed(1)} ${(hy+6).toFixed(1)}) rotate(${w.toFixed(1)})`);hut.setAttribute('transform',`rotate(${huetchen.toFixed(1)} 0 -8)`);
-    teil(a1,S,hand1,la,1);teil(a2,S,hand2,la,1);teil(b1,[hx+1,hy],fuss1,lb,-1,dreh1);teil(b2,[hx+3,hy],fuss2,lb,-1,dreh2)}
+    teil(a1,S,hand1,la,1);teil(a2,S,hand2,la2,1);teil(b1,[hx+1,hy],fuss1,lb,-1,dreh1);teil(b2,[hx+3,hy],fuss2,lb,-1,dreh2)}
   const zeig=k=>{ball.style.display=k?'':'none';figs.forEach(f=>f.style.display=k?'none':'')};
   const lauf=p=>{const c=Math.cos(p),n=Math.sin(p);pose({hy:-32-Math.abs(n)*4,w:9,fuss1:[15*c,-2-Math.max(0,-n)*11],fuss2:[-15*c,-2-Math.max(0,n)*11],hand1:[4-22*c,-48],hand2:[8+22*c,-48],huetchen:Math.sin(p*2)*4-4})};
   // Purzelbaum: Die Kugel rollt ohne zu rutschen, der Weg ergibt sich aus Umfang und Drehung.
@@ -70,9 +76,9 @@ function tour(el,art,dauer,fertig){
     if(wagen||velo){
       const e=p<.5?.5*Math.pow(2*p,1.25):1-.5*Math.pow(2-2*p,1.25);x=mix(von,bis,mix(p,e,.35));const v=x/s;raeder.forEach(r=>r.setAttribute('transform',`rotate(${(v/(wagen?15:21)/G%360).toFixed(1)})`));y=Math.sin(t/70)*(wagen?1.3:.5);zeig(false);sw=wagen?78:52;
       const wink=Math.sin(t/130);
-      if(wagen){pose({hx:-6,hy:-36+Math.sin(t/90)*1.2,w:4,hand1:[-38+wink*7,-104+wink*4],hand2:[24,-62],fuss1:[16,-26],fuss2:[20,-26],la:24,huetchen:-8+wink*4});
+      if(wagen){pose({hx:-6,hy:-36+Math.sin(t/90)*1.2,w:4,hand1:[24,-62],hand2:[50+wink*8,-112+Math.abs(wink)*3],la2:38,fuss1:[16,-26],fuss2:[20,-26],la:24,huetchen:-8+wink*4});
         q('.rauch').innerHTML=[0,1,2].map(i=>{const f=((t/700+i/3)%1);return`<circle cx="${(-86-f*46).toFixed(1)}" cy="${(-18-f*20).toFixed(1)}" r="${(3+f*9).toFixed(1)}" fill="#9aa7ae" opacity="${(.5*(1-f)).toFixed(2)}"/>`}).join('')}
-      else{const k=v/21/1.7,f=o=>[8.5*Math.cos(k+o),-24+8.5*Math.sin(k+o)-3];pose({hx:-14,hy:-62,w:16,hand1:p>.38&&p<.7?[-42+wink*7,-122+wink*4]:[27,-73],hand2:[27,-73],fuss1:f(0),fuss2:f(Math.PI),lb:25,la:25,huetchen:-14+Math.sin(t/110)*5})}
+      else{const k=v/21/1.7,f=o=>[8.5*Math.cos(k+o),-24+8.5*Math.sin(k+o)-3];pose({hx:-14,hy:-62,w:16,hand1:[27,-73],hand2:p>.38&&p<.7?[52+wink*8,-134+Math.abs(wink)*3]:[27,-73],la2:p>.38&&p<.7?39:25,fuss1:f(0),fuss2:f(Math.PI),lb:25,la:25,huetchen:-14+Math.sin(t/110)*5})}
     }else if(t<tAn){const f=t/tAn;x=mix(-60,xs,f);zeig(false);lauf(t/75);y=0}
     else if(t<tAn+tHock){ // Hocke: Hände auf den Boden, Kopf einziehen
       const f=sanft((t-tAn)/tHock);x=xs+f*8*s;zeig(false);pose({hx:mix(0,-6,f),hy:mix(-33,-24,f),w:mix(9,78,f),hand1:[mix(24,42,f),mix(-48,-6,f)],hand2:[mix(-10,36,f),mix(-48,-5,f)],fuss1:[-2,-2],fuss2:[-9,-2],huetchen:mix(-4,-62,f)})}

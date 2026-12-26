@@ -21,9 +21,19 @@ Wer schon etwas Schwedisch kann, startet auf der Seite **Heute** oder unter **Me
 
 Unter **Mehr** einen eigenen API-Schlüssel aus der [Claude Console](https://platform.claude.com/) eintragen und die KI einschalten. Der Schlüssel bleibt auf dem Gerät. **Nie einen Schlüssel in eine Datei dieses Repositorys schreiben**, denn sie ist öffentlich. Am sichersten ist ein eigener Schlüssel nur für diese App und ein kleines Guthaben ohne automatisches Aufladen.
 
+## Alltagssituationen
+
+Unter **Gespräch** stehen 16 Situationen, geordnet nach Orten. Jede zeigt vorab ihre Ziele und fünf nützliche Sätze zum Anhören und Üben. Danach spielt Pelle die andere Rolle, die App hakt erreichte Ziele ab. Das geht mit und ohne KI, schriftlich und mündlich. Die Situationen stehen in `dialogs.json`: `z` sind die Ziele (eins je Runde), `p` die nützlichen Sätze, `orte` die Gruppen.
+
 ## Mit Pelle sprechen
 
-Unter **Gespräch** auf **Sprechen** umschalten und beim ersten Mal das Mikrofon erlauben. Pelle liest seine Antworten und die Korrekturen vor und hört danach wieder zu. Dafür braucht das iPad eine schwedische Stimme. Die Spracherkennung kommt vom iPad und fällt in Apps auf dem Home-Bildschirm manchmal aus. Dann wechselt die App zum Diktieren über die Tastatur, wofür unter **Einstellungen, Allgemein, Tastatur** die Diktierfunktion und die schwedische Tastatur eingerichtet sein müssen.
+Unter **Gespräch** auf **Sprechen** umschalten und beim ersten Mal das Mikrofon erlauben. Pelle liest seine Antworten und die Korrekturen vor und hört danach wieder zu. Seine Stimme kommt dabei vom iPad (siehe „Wenn nichts zu hören ist“). Die Spracherkennung kommt vom iPad und fällt in Apps auf dem Home-Bildschirm manchmal aus. Dann wechselt die App zum Diktieren über die Tastatur, wofür unter **Einstellungen, Allgemein, Tastatur** die Diktierfunktion und die schwedische Tastatur eingerichtet sein müssen.
+
+## Wenn nichts zu hören ist
+
+Wörter, Sätze, Grammatik, Hörstücke und vorbereitete Gespräche sind Aufnahmen. Nur freie Antworten der KI, ihre Verbesserungen, deutsche Erklärungen und eigene Wörter spricht das iPad mit seiner eigenen Stimme. Unter **Mehr, Ton prüfen** lässt sich beides einzeln testen.
+
+Safari zeigt Web-Apps nachgeladene Stimmen oft nicht an. Die App bittet das iPad dann trotzdem um Schwedisch und überlässt ihm die Wahl der Stimme. Bleibt nur die Gerätestimme still: im Kontrollzentrum den Stummmodus ausschalten, lauter stellen, die App ganz schließen und neu öffnen.
 
 ## Grammatik
 
@@ -35,7 +45,7 @@ Auf der Seite **Heute** lässt sich zwischen **Ganzer Tag** und **Kurzer Tag** w
 
 ## Fehlerheft
 
-Fehler aus Gesprächen, geschriebenen Grammatiksätzen und undeutlich gesprochene Wörter merkt sich die App von selbst. Beim Bereich **Ganze Sätze schreiben** nimmt man sie mit einem Knopf auf. Wiederholt wird am nächsten Tag, dann nach 3, 7 und 16 Tagen. War ein Satz viermal richtig, gilt er als geschafft, nach einem Fehler beginnt er von vorn. Einträge lassen sich jederzeit entfernen.
+Das Fehlerheft steht auf der Startseite **Heute** unter den drei Tagesschritten. Fehler aus Gesprächen, geschriebenen Grammatiksätzen und undeutlich gesprochene Wörter merkt sich die App von selbst. Beim Bereich **Ganze Sätze schreiben** nimmt man sie mit einem Knopf auf. Wiederholt wird am nächsten Tag, dann nach 3, 7 und 16 Tagen. War ein Satz viermal richtig, gilt er als geschafft, nach einem Fehler beginnt er von vorn. Einträge lassen sich jederzeit entfernen.
 
 ## Hören und Lesen
 
@@ -61,7 +71,7 @@ Freiwillig geht es auch automatisch. Dafür braucht es ein **zweites, privates**
 1. In der App unter **Mehr** zur Sicherheit eine Sicherung speichern.
 2. Im Repository der App **Add file**, **Upload files** antippen und alle Dateien aus dem entpackten Ordner auswählen. Gleichnamige Dateien werden ersetzt, gelöscht werden muss nichts.
 3. Warten, bis alle Dateien geladen sind, dann **Commit changes**.
-4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 50 MB).
+4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 60 MB).
 
 ## Eigene Anpassungen am Wortschatz
 
@@ -79,7 +89,7 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `texte.js` | Hören und Lesen |
 | `grammatik.js`, `grammatik.json` | Tägliche Grammatiklektion |
 | `fehler.js` | Fehlerheft |
-| `wichtel.js` | Tomte bei richtigen Antworten: tanzt, macht Purzelbäume oder fährt Auto und Fahrrad, unter **Mehr** abschaltbar |
+| `wichtel.js` | Tomte bei richtigen Antworten: tanzt, macht Purzelbäume oder fährt Auto und Fahrrad, bei Fehlern schüttelt er den Kopf, unter **Mehr** abschaltbar |
 | `felder.js` | Themenfelder der Wörteransicht |
 | `einstufung.js` | Einstufungstest für Wörter und Grammatik |
 | `pen.js` | Schreibblatt für den Apple Pencil |
@@ -90,7 +100,7 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
 | `aussprache.js`, `speech-sdk.js` | Zusatzfunktion Aussprache mit dem Speech SDK von Microsoft, nur mit eigenem Schlüssel |
 | `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
-| `audio-1.bin` bis `audio-6.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
+| `audio-1.bin` bis `audio-7.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline-Betrieb und Home-Bildschirm |
 
 ## Quellen
