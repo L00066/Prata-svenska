@@ -1,4 +1,6 @@
-// Jeden Tag eine kleine Grammatiklektion: Regel, Beispiele und Aufgaben, möglichst mit Wörtern, die schon gelernt sind.
+// Jeden Tag eine Grammatiklektion: Regel, Beispiele, kurze Übungen und ganze Sätze zum Selberschreiben.
+// Die Lektionen bauen aufeinander auf: up nennt die Grundlagen, w sind neue Sätze, c verbindet Neues mit Bekanntem, u formt um, f ist ein eigener kleiner Text.
+// In den Lösungen steht [a|b] für gleichwertige Möglichkeiten und || für eine ganz andere Fassung.
 export function grammatik(x){
   const{$,$$,esc,ic,pic,main,norm,formsOf,G,A,play,drawNav,today,save,learned,LV,tap,check,notes,mix,same}=x;
   const S=()=>x.S(),B=Object.fromEntries(G.map(g=>[g.id,g])),PASS=.6;
@@ -37,47 +39,96 @@ export function grammatik(x){
     densta:()=>pickN(things(),n=>{const a=adj(),b=plb(n),i=b&&Math.random()<.35?2:n.art==='ett'?1:0,u=['den','det','de'];return{k:'g',pre:'',a:u[i],post:` ${a[2]} ${i===2?b:n.best}`,de:`${a[3]} + ${n.de}`,o:u.filter((v,j)=>j!==i),w:n.w}})
   };
   const gap=([pre,a,post,de,o])=>({k:o.length?'g':'t',q:'Welches Wort fehlt?',pre,a,post,de,o,snd:'m:'+pre+a+post});
-  function tasks(g){
-    know();const by=f=>l=>mix(l).sort((a,b)=>f(b)-f(a)),gaps=by(v=>share(v[0]+v[1]+v[2]))(g.g);
-    const gen=g.gen?GEN[g.gen]():[],pool=mix(g.s.map(i=>x.BY[i]).filter(w=>w&&K.has(norm(w.ex).split(' ')[0])&&share(w.ex)>=.99)).sort((a,b)=>(S().seen[a.id]||0)-(S().seen[b.id]||0)).map(w=>({sv:w.ex,de:w.exde,snd:'s:'+w.id,w}));
-    const own=mix(g.o).map(([sv,de])=>({sv,de,snd:'m:'+sv})),build=[...pool.slice(0,2),...own,...mix(g.ex).map(([sv,de])=>({sv,de,snd:'m:'+sv}))];
-    const old=mix(G.filter(o=>o!==g&&S().gram[o.id])).slice(0,1).map(o=>({...gap(by(v=>share(v[0]+v[1]+v[2]))(o.g)[0]),back:o.t}));
-    const T=[...gaps.slice(0,gen.length?2:4).map(gap),...gen,{k:'o',...build[0]},...old,{k:'o',...build[1]}];
-    for(let i=3;T.length<7&&build[i];i++)T.push({k:'o',...build[i]});
-    return[...T,{k:'w',...build[2]}];
+  /* Ganze Sätze */
+  const tidy=s=>s.replace(/\s+/g,' ').replace(/ ([,.!?])/g,'$1').trim();
+  function expand(s){let i=0;const alt=inner=>{const out=[];let cur=[''];while(i<s.length){const c=s[i++];if(c==='['){const o=alt(true);cur=cur.flatMap(a=>o.map(b=>a+b))}else if(inner&&c==='|'){out.push(...cur);cur=['']}else if(inner&&c===']')break;else cur=cur.map(a=>a+c)}out.push(...cur);return out};return alt(false).map(tidy)}
+  const variants=p=>p.split('||').flatMap(v=>expand(v.trim()));
+  const NUM=['noll','ett','två','tre','fyra','fem','sex','sju','åtta','nio','tio','elva','tolv'];
+  const flat=v=>same(v).replace(/\bistället\b/g,'i stället').replace(/\b\d{1,2}\b/g,n=>NUM[+n]||n);
+  // Längste gemeinsame Wortfolge: zeigt, was in der eigenen Antwort fehlt oder anders ist.
+  function missing(ans,sol){const a=flat(ans).split(' '),w=sol.split(' '),b=w.map(flat),t=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+    for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)t[i][j]=a[i]===b[j]?1+t[i+1][j+1]:Math.max(t[i+1][j],t[i][j+1]);
+    const hit=new Set;for(let i=0,j=0;i<a.length&&j<b.length;)if(a[i]===b[j]){hit.add(j);i++;j++}else if(t[i+1][j]>=t[i][j+1])i++;else j++;
+    return{n:Math.max(a.length,b.length)-hit.size,html:w.map((v,j)=>hit.has(j)?esc(v):`<mark>${esc(v)}</mark>`).join(' ')}}
+  // Wie sicher sitzt eine Struktur? e steigt mit richtigen und fällt mit falschen Sätzen.
+  const note=(ids,ok)=>{const o=S().gr;for(const id of new Set(ids))if(B[id])o[id]={e:Math.round(((o[id]?.e??.6)*.7+(ok?.3:0))*100)/100,n:(o[id]?.n||0)+1,last:Date.now()}};
+  const need=id=>{const r=S().gr[id];return r?r.e-(Date.now()-r.last)/864e5*.03:.3+Math.random()*.2};
+  const known=id=>good(S().gram[id]);
+  const wt=(g,v)=>({k:'s',q:'Schreib auf Schwedisch',de:v[0],p:v[1],ids:[g.id,...(v[2]||[])]}),ut=(g,v)=>({k:'u',q:v[0],src:v[1],p:v[2],de:v[3],ids:[g.id]});
+  // Wiederholung aus früheren Lektionen: zuerst, was am unsichersten sitzt oder lange nicht dran war.
+  function repeat(before,n,skip=new Set){
+    const ok=new Set(before.map(g=>g.id)),l=[...before].sort((a,b)=>need(a.id)-need(b.id)),out=[];
+    for(let r=0;out.length<n&&r<4;r++)for(const g of l){if(out.length===n)break;
+      const c=mix([...g.w.map(v=>wt(g,v)),...g.c.filter(v=>v[2].every(t=>ok.has(t))).map(v=>wt(g,v)),...g.c.filter(v=>v[2].every(t=>ok.has(t))).map(v=>wt(g,v)),...g.u.map(v=>ut(g,v))]).find(q=>!skip.has(q.p));if(c){skip.add(c.p);out.push({...c,back:g.t})}}
+    return out}
+  function tasks(g,mode){
+    know();const i=G.indexOf(g),before=G.slice(0,i).filter(o=>known(o.id)||g.up.includes(o.id)),st=(s,l)=>l.map(q=>({...q,st:s}));
+    const W=mix(g.w).map(v=>wt(g,v)),C=mix(g.c).map(v=>wt(g,v)),U=mix(g.u).map(v=>ut(g,v)),F=[{k:'f',q:g.f[0],must:g.f[1],p:g.f[2],de:g.f[3],ids:[g.id]}];
+    if(mode==='sk')return[...st('Ganze Sätze',W.slice(0,3)),...st('Umformen',U.slice(0,2)),...st('Neues und Bekanntes verbinden',C.slice(0,3)),...st('Dein eigener Text',F)];
+    const gaps=mix(g.g).slice(0,2).map(gap),gen=(g.gen?GEN[g.gen]():[]).slice(0,1),ord=mix([...g.o,...g.ex]).slice(0,1).map(([sv,de])=>({k:'o',sv,de,snd:'m:'+sv}));
+    return[...st('Zum Aufwärmen, aus früheren Lektionen',repeat(before,2)),...st('Das Neue',[...gaps,...gen,...ord]),...st('Ganze Sätze',W.slice(0,C.length?2:3)),...st('Umformen',U.slice(0,1)),...st('Neues und Bekanntes verbinden',C.slice(0,2)),...st('Dein eigener Text',F)];
   }
+  const review=()=>{know();return repeat(G.filter(g=>known(g.id)),8).map(q=>({...q,st:'Gemischte Wiederholung'}))};
 
   /* Ansicht */
   let open=null;
+  const shaky=()=>G.filter(g=>known(g.id)&&S().gr[g.id]?.e<.55).sort((a,b)=>S().gr[a.id].e-S().gr[b.id].e).slice(0,3);
   const levels=()=>LV.map(l=>`<h2 class="gh">${l}</h2><div class="tiles">${G.filter(g=>g.lv===l).map(g=>{const s=S().gram[g.id];return`<button class="tile" data-open="${g.id}">${pic(g.im)}<span><b>${esc(g.t)}</b></span>${s?`<span class="chip ${good(s)?'ok':''}">${s.p?'Kannst du schon':`${s.ok} von ${s.of}`}</span>`:''}</button>`}).join('')}</div>`).join('');
   function view(){
     x.quiet();drawNav('grammatik');if(open)return lesson(open);const g=daily(),t=today(),n=G.filter(g=>good(S().gram[g.id])).length;
-    main.innerHTML=`<div class="wrap"><h1>Grammatik</h1><div class="feat">${pic(g.im,'xl')}<div><span class="tag">${t.g?'Heute schon geschafft':'Deine Lektion für heute'}</span><h2>${esc(g.t)}</h2><p class="mut">${g.lv}, etwa fünf Minuten</p><button class="btn" data-open="${g.id}">${t.g?'Noch einmal üben':'Lektion beginnen'}</button></div></div>${S().test.g?'':`<div class="note offer"><div><b>Kannst du schon etwas Grammatik?</b><p>Der Einstufungstest findet einmalig heraus, welche Lektionen du überspringen kannst.</p></div><a class="btn" href="#gtest">Grammatik testen</a></div>`}<section class="sec"><p class="mut">${n} von ${G.length} Lektionen geschafft. Jeden Tag kommt die nächste dran. Du kannst auch vorgehen oder etwas wiederholen.</p>${levels()}</section></div>`;
+    main.innerHTML=`<div class="wrap"><h1>Grammatik</h1><div class="feat">${pic(g.im,'xl')}<div><span class="tag">${t.g?'Heute schon geschafft':'Deine Lektion für heute'}</span><h2>${esc(g.t)}</h2><p class="mut">${g.lv}, etwa zehn Minuten${g.up.length?`. Baut auf: ${g.up.map(u=>esc(B[u].t)).join(', ')}`:''}</p><button class="btn" data-open="${g.id}">${t.g?'Noch einmal üben':'Lektion beginnen'}</button></div></div>${S().test.g?'':`<div class="note offer"><div><b>Kannst du schon etwas Grammatik?</b><p>Der Einstufungstest findet einmalig heraus, welche Lektionen du überspringen kannst.</p></div><a class="btn" href="#gtest">Grammatik testen</a></div>`}${n>=2?`<div class="feat two">${pic('🔁')}<div><h3>Gemischte Wiederholung</h3><p class="mut">Acht ganze Sätze aus allem, was du schon kannst.${shaky().length?` Noch unsicher: ${shaky().map(v=>esc(v.t)).join(', ')}.`:''}</p></div><button class="btn line" id="mixed">Üben</button></div>`:''}<section class="sec"><p class="mut">${n} von ${G.length} Lektionen geschafft. Jeden Tag kommt die nächste dran. Du kannst auch vorgehen oder etwas wiederholen.</p>${levels()}</section></div>`;
     $$('[data-open]').forEach(b=>b.onclick=()=>{open=b.dataset.open;view();scrollTo(0,0)});
+    $('#mixed')?.addEventListener('click',()=>{main.innerHTML=`<div class="wrap" style="max-width:820px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">Grammatik</span></div><h1>Gemischte Wiederholung</h1><section class="sec" id="gz"></section></div>`;$('#bk').onclick=()=>{view();scrollTo(0,0)};run(null,'mix');scrollTo(0,0)});
   }
   function lesson(id){
     const g=B[id];
     main.innerHTML=`<div class="wrap" style="max-width:820px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">Grammatik, ${g.lv}</span></div><div class="ph">${pic(g.im,'xl')}<h1>${esc(g.t)}</h1></div>
     <div class="rule">${g.b.map(b=>typeof b==='string'?`<p>${md(b)}</p>`:`<table>${b.map(r=>`<tr>${r.map(c=>`<td>${md(c)}</td>`).join('')}</tr>`).join('')}</table>`).join('')}</div>
+    <div class="note" style="margin-top:18px;display:grid;gap:8px"><b>${g.up.length?'So passt es zu dem, was du schon kannst':'Gut zu wissen'}</b><p>${md(g.k)}</p>${g.up.length?`<div class="chips"><span class="mut">Baut auf:</span>${g.up.map(u=>`<button class="chip ${known(u)?'hi':''}" data-up="${u}">${esc(B[u].t)}</button>`).join('')}</div>`:''}</div>
     <h2 style="margin:26px 0 12px">Beispiele</h2><div class="lns showde">${g.ex.map(([sv,de])=>`<div class="ln">${x.playBtn('m:'+sv,'sm')}<div><p>${tap(sv,de,'m:'+sv)}</p><p class="mut de">${esc(de)}</p></div></div>`).join('')}</div>
-    <section class="sec" id="gz"><button class="btn" id="go" style="justify-self:start">Zu den Aufgaben</button></section></div>`;
-    $('#bk').onclick=()=>{open=null;view();scrollTo(0,0)};$('#go').onclick=()=>run(g);
+    <section class="sec" id="gz"><div class="row"><button class="btn" id="go">Zu den Aufgaben</button><button class="btn line" id="gs">Nur Sätze schreiben</button></div></section></div>`;
+    $('#bk').onclick=()=>{open=null;view();scrollTo(0,0)};$('#go').onclick=()=>run(g);$('#gs').onclick=()=>run(g,'sk');$$('[data-up]').forEach(b=>b.onclick=()=>{open=b.dataset.up;view();scrollTo(0,0)});
   }
-  function run(g){
-    const T=tasks(g);let i=0,ok=0;const box=$('#gz');
+  const area=(id,label)=>x.field(id,label).replace('<input ','<textarea rows="3" ').replace(' enterkeyhint="send">','></textarea>');
+  const snd=q=>q.snd||(q.p?'m:'+variants(q.p)[0]:null);
+  // Wörter, die in der Lösung vorkommen: unbekannte stehen gleich da, bekannte auf Wunsch.
+  function hints(q){
+    const l=x.hints(q.p),k=new Set(learned().map(w=>w.id)),neu=l.filter(w=>!k.has(w.id)),alt=l.filter(w=>k.has(w.id)),t=w=>`<span class="wh"><b lang="sv">${esc(w.sv)}</b> ${esc(w.de.split(/[,;(]/)[0].trim())}</span>`;
+    return`${neu.length?`<p class="whs"><span class="mut">Neue Wörter:</span> ${neu.map(t).join(' ')}</p>`:''}${alt.length?`<details class="whd"><summary>${neu.length?'Weitere Wörter':'Wörter'} zeigen</summary><p class="whs">${alt.map(t).join(' ')}</p></details>`:''}`}
+  function run(g,mode){
+    const T=mode==='mix'?review():tasks(g,mode);let i=0,ok=0,of=0;const box=$('#gz');
     const next=()=>{
-      if(i>=T.length)return done();const q=T[i++],n=`<span class="tag">Aufgabe ${i} von ${T.length}${q.back?`, zur Wiederholung: ${esc(q.back)}`:''}</span>`;
-      const sent=q.sv||q.pre+q.a+q.post;
+      if(i>=T.length)return done();const q=T[i++],n=`<span class="tag">${q.st?esc(q.st)+', ':''}Aufgabe ${i} von ${T.length}${q.back?`: ${esc(q.back)}`:''}</span>`;
+      const sent=q.sv||(q.p?variants(q.p)[0]:q.pre+q.a+q.post);
+      const form=(f,b='Prüfen')=>`<form id="qf" class="card" style="margin:0;gap:12px">${f}<button class="btn">${b}</button></form>`;
       box.innerHTML=`<div class="qz">${n}${q.k==='o'?`<h3>Bau den Satz</h3><p class="gap" style="font-weight:500">${esc(q.de)}</p><div class="toks out" id="out" lang="sv"></div><div class="toks" id="pool" lang="sv"></div>`
-        :q.k==='w'?`<h3>Schreib den Satz auf Schwedisch</h3><p class="gap" style="font-weight:500">${esc(q.de)}</p><form id="qf" class="card" style="margin:0;gap:12px">${x.field('qa','Dein Satz')}<button class="btn">Prüfen</button></form>`
-        :`<h3>${esc(q.q||'Was passt?')}</h3><p class="gap" lang="sv">${esc(q.pre)}<span aria-label="Lücke">_____</span>${esc(q.post)}</p><p class="mut">${esc(q.de)}</p>${q.k==='g'?`<div class="opts side">${mix([q.a,...q.o]).map(a=>`<button lang="sv" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:`<form id="qf" class="card" style="margin:0;gap:12px">${x.field('qa','Fehlendes Wort')}<button class="btn">Prüfen</button></form>`}`}<div id="qr"></div></div>`;
-      const end=(good,sol,extra='')=>{if(good)ok++;const k=q.snd&&(A[q.snd]?q.snd:null);
-        $('#qr').innerHTML=`<div class="ans ${good?'':'bad'}" role="status">${good?'<b>Richtig!</b>':`Gesucht war: <b lang="sv">${esc(sol)}</b>`}${extra}</div>${k?`<div class="ex" style="margin-top:12px">${x.playBtn(k)}<div><p>${tap(sent,q.de,k)}</p></div></div>`:''}<button class="btn" id="qn" style="margin-top:12px">${i<T.length?'Weiter':'Fertig'}</button>`;
-        if(k&&S().set.autoplay)play(k,true);$('#qn').onclick=next;$('#qr').scrollIntoView({block:'nearest'})};
+        :q.k==='s'?`<h3>${esc(q.q)}</h3><p class="gap" style="font-weight:500">${esc(q.de)}</p>${hints(q)}${form(x.field('qa','Dein Satz'))}`
+        :q.k==='u'?`<h3>${esc(q.q)}</h3><p class="gap" lang="sv" style="font-weight:500">${esc(q.src)}</p>${hints(q)}${form(x.field('qa','Der ganze neue Satz'))}`
+        :q.k==='f'?`<h3>Jetzt du</h3><p>${esc(q.q)}</p>${form(area('qa','Schreib hier auf Schwedisch'))}`
+        :`<h3>${esc(q.q||'Was passt?')}</h3><p class="gap" lang="sv">${esc(q.pre)}<span aria-label="Lücke">_____</span>${esc(q.post)}</p><p class="mut">${esc(q.de)}</p>${q.k==='g'?`<div class="opts side">${mix([q.a,...q.o]).map(a=>`<button lang="sv" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:form(x.field('qa','Fehlendes Wort'))}`}<div id="qr"></div></div>`;
+      // good: true, false oder null (zählt nicht mit, zum Beispiel beim eigenen Text ohne KI)
+      const end=(good,sol,extra='',o={})=>{
+        let r=good;const k=x.can(snd(q))?snd(q):null,mod=o.model||sent,mk=x.can('m:'+mod)?'m:'+mod:k;
+        $('#qr').innerHTML=`<div class="ans ${good===false?'bad':''}" role="status">${o.head||(good?'<b>Richtig!</b>':`${o.near?'Fast! So ist es richtig':'Gesucht war'}: <b lang="sv">${o.html||esc(sol)}</b>`)}${extra}</div><div class="ex" style="margin-top:12px">${mk?x.playBtn(mk):''}<div>${q.k==='f'?'<span class="tag">Zum Vergleich</span>':''}<p>${tap(mod,q.de,mk||'')}</p>${q.k==='u'||q.k==='f'?`<p class="mut">${esc(q.de)}</p>`:''}</div></div><div class="row" style="margin-top:12px"><button class="btn" id="qn">${i<T.length?'Weiter':'Fertig'}</button>${o.own?'<button class="btn line" id="qo">Mein Satz stimmt auch</button>':''}</div>`;
+        if(mk&&q.k!=='f'&&S().set.autoplay)play(mk,true);
+        $('#qo')?.addEventListener('click',e=>{r=true;e.target.remove();$('#qr .ans').classList.remove('bad');$('#qr .ans').insertAdjacentHTML('beforeend','<div class="mut" style="margin-top:6px">In Ordnung, er zählt als richtig.</div>')});
+        $('#qn').onclick=()=>{if(r!==null){of++;if(r)ok++}if(q.ids&&r!==null){note(q.ids,r);save()}next()};$('#qr').scrollIntoView({block:'nearest'})};
       if(q.k==='g')$$('[data-a]',box).forEach(b=>b.onclick=()=>{const g=b.dataset.a===q.a;$$('[data-a]',box).forEach(o=>{o.disabled=true;if(o.dataset.a===q.a)o.classList.add('yes')});if(!g)b.classList.add('no');end(g,sent)});
       else if(q.k==='o')order(q,end);
-      else{x.bindKeys();$('#qf').onsubmit=e=>{e.preventDefault();const v=$('#qa').value;if(!v.trim())return;$('#qf .btn').disabled=true;$('#qa').readOnly=true;$('#qa').blur();
-        if(q.k==='t')return end(norm(v)===norm(q.a),q.a);const r=same(v)===same(q.sv),n=r?[]:check(v);end(r,q.sv,n.length?`<div style="margin-top:8px;display:grid;gap:4px">${notes(n)}</div>`:r?'':'<div class="mut" style="margin-top:6px">Manchmal geht es auch anders. Vergleiche deinen Satz mit dem Muster.</div>')}}
+      else{x.bindKeys();$('#qf').onsubmit=async e=>{e.preventDefault();const v=$('#qa').value.trim();if(!v)return;const btn=$('#qf .btn');btn.disabled=true;$('#qa').readOnly=true;$('#qa').blur();
+        if(q.k==='t')return end(norm(v)===norm(q.a),q.a);
+        const L=variants(q.p),hint=n=>n.length?`<div style="margin-top:8px;display:grid;gap:4px">${notes(n)}</div>`:'',hit=q.k!=='f'&&L.find(s=>flat(s)===flat(v));
+        if(hit)return end(true,hit,'',{model:hit});
+        // Es gibt oft mehrere richtige Sätze. Mit KI prüft sie jeden abweichenden Satz und den eigenen Text.
+        btn.textContent='Wird geprüft …';const me=box.firstElementChild,ai=await x.judge({free:q.k==='f',task:q.k==='u'?`${q.q} Ausgangssatz: ${q.src}`:q.k==='f'?q.q:`Übersetze: ${q.de}`,model:L[0],answer:v,level:(g||B[q.ids[0]]).lv,topic:q.ids.map(t=>B[t].t).join('; ')});
+        if(box.firstElementChild!==me||!box.isConnected)return;btn.textContent='Prüfen';
+        const miss=q.k==='f'?q.must.split(';').filter(Boolean).filter(m=>!m.split(',').some(w=>` ${flat(v)} `.includes(` ${flat(w)} `))).map(m=>m.split(',').slice(0,4).join(' / ')):[],lack=miss.length?`<div style="margin-top:8px">In deinem Text fehlt noch: <b lang="sv">${miss.map(esc).join(', ')}</b></div>`:'';
+        if(ai&&!ai.error){const fix=ai.corrected&&flat(ai.corrected)!==flat(v)?`<div>Besser: <b lang="sv">${esc(ai.corrected)}</b></div>`:'',nt=ai.notes.map(t=>`<div>${esc(t)}</div>`).join('');
+          return end(ai.ok,L[0],(fix||nt?`<div style="margin-top:8px;display:grid;gap:4px">${fix}${nt}</div>`:'')+lack,{head:ai.ok?`<b>${q.k==='f'?'Gut geschrieben!':'Richtig, so geht es auch.'}</b>`:'<b>Noch nicht ganz.</b>',own:!ai.ok&&q.k!=='f'})}
+        const off=ai?.error?`<div class="mut" style="margin-top:6px">${esc(ai.error)}</div>`:'',n=check(v);
+        if(q.k==='f')return end(n.length?false:null,L[0],hint(n)+lack+(n.length?'':'<div class="mut" style="margin-top:6px">Ohne KI finde ich nur typische Fehler. Vergleiche deinen Text mit dem Beispiel.</div>')+off,{head:n.length?'<b>Schau noch einmal hin:</b>':'<b>Mir fällt kein Fehler auf.</b>'});
+        const c=L.map(s=>[missing(v,s),s]).sort((a,b)=>a[0].n-b[0].n)[0];
+        end(false,c[1],hint(n)+off,{html:c[0].html,near:c[0].n<=1,own:true,model:c[1]})}}
       if(i>1)box.scrollIntoView({block:'start'});
     };
     // Das erste Wort liegt schon, damit es nur eine sinnvolle Reihenfolge gibt.
@@ -87,11 +138,12 @@ export function grammatik(x){
         $$('[data-o]').forEach(b=>b.onclick=()=>{rest.push(...out.splice(+b.dataset.o,1));draw()});$$('[data-r]').forEach(b=>b.onclick=()=>{out.push(...rest.splice(+b.dataset.r,1));draw()});
         $('#ck')?.addEventListener('click',()=>{$('#pool').innerHTML='';$$('#out button').forEach(b=>b.disabled=true);end(out.map(v=>v.t).join(' ')===L.map(v=>v.t).join(' '),q.sv)})};draw()}
     function done(){
-      const s=S().gram[g.id],t=today();S().gram[g.id]={n:(s?.n||0)+1,ok,of:T.length,last:Date.now()};t.g=(t.g||0)+1;save();const p=ok/T.length>=PASS;
-      box.innerHTML=`<div class="ans ${p?'':'bad'}" role="status"><b>${ok} von ${T.length} richtig.</b> ${p?'Morgen kommt die nächste Lektion dran.':'Die Lektion kommt morgen noch einmal. Lies dir die Regel ruhig ein zweites Mal durch.'}</div><div class="row"><button class="btn line" id="ag">Noch einmal üben</button><button class="btn line" id="al">Alle Lektionen</button></div>`;
-      $('#ag').onclick=()=>{run(g);box.scrollIntoView({block:'start'})};$('#al').onclick=()=>{open=null;view();scrollTo(0,0)};
+      const good=of?ok/of>=PASS:true,mixed=mode==='mix';if(!mixed){const s=S().gram[g.id],t=today();S().gram[g.id]={n:(s?.n||0)+1,ok,of:of||1,last:Date.now()};if(!of)S().gram[g.id].ok=1;t.g=(t.g||0)+1;save()}
+      const w=shaky();
+      box.innerHTML=`<div class="ans ${good?'':'bad'}" role="status"><b>${ok} von ${of} richtig.</b> ${mixed?(w.length?`Das kommt bald wieder dran: ${w.map(v=>esc(v.t)).join(', ')}.`:'Das sitzt.'):good?'Morgen kommt die nächste Lektion dran. Diese hier begegnet dir in späteren Lektionen wieder.':'Die Lektion kommt morgen noch einmal. Lies dir die Regel ruhig ein zweites Mal durch.'}</div><div class="row"><button class="btn line" id="ag">Noch einmal üben</button><button class="btn line" id="al">Alle Lektionen</button></div>`;
+      $('#ag').onclick=()=>{run(g,mode);box.scrollIntoView({block:'start'})};$('#al').onclick=()=>{open=null;view();scrollTo(0,0)};
     }
     next();box.scrollIntoView({block:'start'});
   }
-  return{view,daily,tasks,good,B,home:()=>{open=null}};
+  return{view,daily,tasks,variants,flat,good,B,home:()=>{open=null}};
 }
