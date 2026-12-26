@@ -1,13 +1,13 @@
 // Hören und Lesen: Hörstücke mit Aufgaben, Satz-Training und Texte zum Antippen.
 export function texte(x){
-  const{$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,word,learnNow,addOwn,full,cur,learned,LV}=x;
+  const{$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,word,learnNow,addOwn,full,okLv,learned,LV}=x;
   const H=C.hoer,L=C.les;let FM=new Map;
   function forms(){FM=new Map;for(const w of x.W())for(const f of formsOf(w)){const k=norm(f);FM.has(k)?FM.get(k).includes(w)||FM.get(k).push(w):FM.set(k,[w])}}
-  const S=()=>x.S(),okLv=t=>t.lv==='A1'||cur()==='A2'||S().set.level==='A2';
+  const S=()=>x.S();
   // Stück des Tages: erst alles Neue im passenden Niveau, danach das, was am längsten her ist.
   function daily(list,store,key){
     const t=today();if(t[key]&&list.some(i=>i.id===t[key]))return list.find(i=>i.id===t[key]);
-    const s=S()[store],l=list.filter(okLv),n=l.find(i=>!s[i.id])||[...l].sort((a,b)=>s[a.id].last-s[b.id].last)[0];t[key]=n.id;save();return n}
+    const s=S()[store],l=list.filter(okLv()),n=(S().set.level!=='auto'&&l.find(i=>!s[i.id]&&i.lv===S().set.level))||l.find(i=>!s[i.id])||[...l].sort((a,b)=>s[a.id].last-s[b.id].last)[0];t[key]=n.id;save();return n}
   const dayAudio=()=>daily(H,'hoer','hid'),dayText=()=>daily(L,'les','lid');
   const tile=(t,store,extra)=>{const s=S()[store][t.id];return`<button class="tile" data-open="${t.id}">${pic(t.im)}<span><b lang="sv">${esc(t.t)}</b><span class="mut">${esc(extra(t))}</span></span>${s?`<span class="chip ok">${s.ok} von ${s.of}</span>`:''}</button>`};
   const group=(list,store,extra)=>LV.map(l=>`<h2 class="gh">${l}</h2><div class="tiles">${list.filter(t=>t.lv===l).map(t=>tile(t,store,extra)).join('')}</div>`).join('');
@@ -46,14 +46,15 @@ export function texte(x){
   function lookup(ws,i){
     const t=ws.map(norm),hit=[],seen=new Set,add=w=>{if(!seen.has(w.id)){seen.add(w.id);hit.push(w)}};let span=null;
     for(let n=4;n>1;n--)for(let a=Math.max(0,i-n+1);a<=i&&a+n<=t.length;a++){const l=FM.get(t.slice(a,a+n).join(' '));if(l){l.forEach(add);span??=[a,a+n]}}
-    (FM.get(t[i])||[]).forEach(add);const g=C.gloss[C.forms[t[i]]];
-    return{hit:hit.slice(0,4),gl:g&&!hit.some(w=>w.sv===g.sv)?g:null,name:C.names.includes(t[i]),span}}
+    (FM.get(t[i])||[]).forEach(add);let g=C.gloss[C.forms[t[i]]];
+    if(!hit.length&&!g&&/s$/.test(t[i])){const k=t[i].slice(0,-1);(FM.get(k)||[]).forEach(add);g=C.gloss[C.forms[k]]} // Genitiv: skolans, mammas
+    return{hit:hit.slice(0,4),gl:g&&!hit.some(w=>w.sv===g.sv)?g:null,name:C.names.includes(t[i])||C.names.includes(t[i].replace(/s$/,'')),span}}
   const sheet=()=>$('#sheet');
   function closeSheet(){const s=sheet();if(s&&!s.hidden){s.hidden=true;s.innerHTML='';$$('.w.on').forEach(e=>e.classList.remove('on'))}}
   function tapped(el){
     const box=el.closest('.tap'),W=$$('.w',box),i=W.indexOf(el),r=lookup(W.map(e=>e.textContent),i),{sv,de,src}=box.dataset;
     $$('.w.on').forEach(e=>e.classList.remove('on'));(r.span?W.slice(...r.span):[el]).forEach(e=>e.classList.add('on'));
-    const row=w=>{const c=S().cards[w.id];return`<div class="mean">${pic(w.im)}<div class="mt"><b lang="sv">${esc(full(w))}</b> <span class="ipa">${w.ipa?`[${esc(w.ipa)}]`:''}</span><p>${esc(w.de)}</p><p class="mut">Schon in deiner Sammlung${c?c.st==='rev'?', gelernt':', gerade in Arbeit':', noch nicht gelernt'}</p></div><div class="ma">${x.playBtn('w:'+w.id,'sm')}${c?'':`<button class="btn line sm" data-ln="${esc(w.id)}">Jetzt lernen</button>`}<button class="btn line sm" data-word="${esc(w.id)}">Ansehen</button></div></div>`};
+    const row=w=>{const k=S().kn[w.id]?.on,c=k?{st:'rev'}:S().cards[w.id];return`<div class="mean">${pic(w.im)}<div class="mt"><b lang="sv">${esc(full(w))}</b> <span class="ipa">${w.ipa?`[${esc(w.ipa)}]`:''}</span><p>${esc(w.de)}</p><p class="mut">Schon in deiner Sammlung${c?c.st==='rev'?', gelernt':', gerade in Arbeit':', noch nicht gelernt'}</p></div><div class="ma">${x.playBtn('w:'+w.id,'sm')}${c?'':`<button class="btn line sm" data-ln="${esc(w.id)}">Jetzt lernen</button>`}<button class="btn line sm" data-word="${esc(w.id)}">Ansehen</button></div></div>`};
     const gl=r.gl?`<div class="mean">${pic(r.gl.im)}<div class="mt"><b lang="sv">${esc(full(r.gl))}</b> <span class="ipa">[${esc(r.gl.ipa)}]</span><p>${esc(r.gl.de)}</p></div><div class="ma">${x.playBtn('g:'+r.gl.sv,'sm')}<button class="btn sm" id="addw">Zur Sammlung hinzufügen</button></div></div>`:'';
     const s=sheet();s.innerHTML=`<div class="shin"><button class="ic sm" id="shx" aria-label="Schließen">${ic('x')}</button>${r.hit.map(row).join('')}${gl}${!r.hit.length&&!gl?`<div class="mean"><div class="mt"><b lang="sv">${esc(el.textContent)}</b><p>${r.name?'Das ist ein Name.':/^\d+$/.test(el.textContent)?'Das ist eine Zahl.':'Für dieses Wort gibt es noch keine Übersetzung.'}</p></div>${r.name||/^\d+$/.test(el.textContent)?'':`<div class="ma"><button class="btn line sm" id="self">Selbst eintragen</button></div>`}</div>`:''}<div class="mean sent">${x.playBtn(src,'sm')}<div class="mt"><span class="mut">Ganzer Satz</span><p>${esc(de)}</p></div></div></div>`;
     s.hidden=false;$('#shx').onclick=closeSheet;
@@ -87,7 +88,7 @@ export function texte(x){
     if(S().hoer[id]){$('#go').insertAdjacentHTML('afterend',' <button class="btn line" id="st">Text zeigen</button>');$('#st').onclick=()=>{$('#st').remove();text()}}
   }
   function train(){
-    const all=x.W().filter(w=>w.ex&&w.exde&&A['s:'+w.id]&&w.ex.split(' ').length>2),L0=learned().filter(w=>all.includes(w)),pool=(L0.length>=12?L0:all.filter(okLv)).filter(w=>!tr.last.includes(w.id)),w=pool[Math.floor(Math.random()*pool.length)];
+    const all=x.W().filter(w=>w.ex&&w.exde&&A['s:'+w.id]&&w.ex.split(' ').length>2),L0=learned().filter(w=>all.includes(w)),pool=(L0.length>=12?L0:all.filter(okLv())).filter(w=>!tr.last.includes(w.id)),w=pool[Math.floor(Math.random()*pool.length)];
     tr.last=[...tr.last,w.id].slice(-8);tr.n++;
     const len=w.exde.length,o=all.filter(v=>v.exde!==w.exde&&v.exde.endsWith(w.exde.at(-1))).sort((a,b)=>Math.abs(a.exde.length-len)-Math.abs(b.exde.length-len)).slice(0,24),opts=mix([w.exde,...mix(o).slice(0,2).map(v=>v.exde)]);
     main.innerHTML=`<div class="wrap" style="max-width:760px"><div class="top"><button class="ic" id="bk" aria-label="Beenden">${ic('x')}</button><span class="mut">${tr.ok} von ${tr.n-1} richtig</span></div><div class="card"><div class="q"><span class="tag">Was hast du gehört?</span>${x.playBtn('s:'+w.id,'xl')}</div><div class="opts">${opts.map(t=>`<button data-a="${esc(t)}">${esc(t)}</button>`).join('')}</div><div id="qr"></div></div></div>`;
@@ -111,5 +112,5 @@ export function texte(x){
     $('#hd').onclick=e=>{const on=$('.read').classList.toggle('showde');e.target.textContent=on?'Übersetzung ausblenden':'Übersetzung zeigen';e.target.setAttribute('aria-pressed',on)};
     $('#go').onclick=()=>quiz($('#qz'),t.q,ok=>{const s=S().les[id];S().les[id]={n:(s?.n||0)+1,ok,of:t.q.length,last:Date.now()};today().l=(today().l||0)+1;save();$('#qz').innerHTML=`<div class="ans" role="status"><b>${ok} von ${t.q.length} richtig.</b></div><button class="btn line" id="nt" style="justify-self:start">Alle Texte</button>`;$('#nt').onclick=()=>{topen=null;lesen();scrollTo(0,0)}});
   }
-  return{hoeren,lesen,quiet,forms,dayAudio,dayText,home:()=>{open=topen=tr=null}};
+  return{hoeren,lesen,quiet,forms,tap,mix,dayAudio,dayText,home:()=>{open=topen=tr=null}};
 }

@@ -32,7 +32,7 @@ let KNOWN=new Set,GEN=new Map,VERB=new Map,ADJ=new Set,FINITE=new Set,PRES=new M
 export function formsOf(w){
   const f=w.f?w.f.split(',').map(x=>x.trim().replace(/^(en|ett) /,'')).filter(x=>x&&x!=='–'&&x[0]!=='('):[];
   const o=new Set([w.sv.toLowerCase(),...f.map(x=>x.toLowerCase())]);
-  if(w.pos==='n'&&f.length>=3){const p=f[2];o.add(/r$/.test(p)?p+'na':/n$/.test(p)?p+'a':p+(p.endsWith('e')?'n':'en'))}
+  if(w.pos==='n'&&f.length>=3){const p=f[2];if(/^ett /.test(w.f)&&p===f[0]){o.add(p+'en');o.add(f[1].replace(/et$/,'en'))}else o.add(/r$/.test(p)?p+'na':/n$/.test(p)?p+'a':p+(p.endsWith('e')?'n':'en'))}
   if(w.pos==='v'){const i=w.sv.split(' ')[0];if(/a$/.test(i)&&!w.sv.includes(' ')){o.add(i.slice(0,-1).replace(/([mn])\1$/,'$1'))}}
   return [...o];
 }
@@ -80,6 +80,7 @@ export function check(text){
       if(DE[w])return add(raw[i],DE[w],'Das ist Deutsch.');
       if(i>0&&/^\p{Lu}/u.test(raw[i]))return; // Eigenname
       if(i===0&&t.length===1&&/^\p{Lu}/u.test(raw[0]))return;
+      if(/s$/.test(w)&&GEN.has(w.slice(0,-1))||/(en|et|na|or)s$/.test(w)&&KNOWN.has(w.slice(0,-1)))return; // Genitiv: Bilens, barnets
       const g=guess(w);
       if(g)add(raw[i],g,'Schreibweise prüfen.');
     });
@@ -89,7 +90,7 @@ export function check(text){
       if(['en','ett','min','mitt','din','ditt'].includes(a)){
         let n=null,mid='';
         if(GEN.has(b))n=b;else if(ADJ.has(b)&&GEN.has(c)){n=c;mid=b+' '}
-        if(n&&!(a==='en'&&(t[i-1]==='mer'||['kaffe','te','öl','vin'].includes(n)))) // „en kaffe“: eine Bestellung
+        if(n&&!(mid===''&&ADJ.has(b)&&GEN.has(c))&&!(a==='en'&&(t[i-1]==='mer'||['kaffe','te','öl','vin'].includes(n)))) // „en kaffe“: eine Bestellung
         {
           const ett=GEN.get(n)==='ett',fix={en:'ett',ett:'en',min:'mitt',mitt:'min',din:'ditt',ditt:'din'}[a];
           if(/tt$/.test(a)!==ett)add(`${a} ${mid}${n}`,`${fix} ${mid?'… ':''}${n}`,`„${n}“ ist ein ${ett?'ett':'en'}-Wort.`);
@@ -99,7 +100,7 @@ export function check(text){
       if(MODAL.includes(a)){
         let j=i+1;while(j<t.length&&(PRON.includes(t[j])||['inte','också','bara','gärna','alltid','nu'].includes(t[j])))j++;
         const v=t[j];
-        if(PRES.has(v)&&!VERB.has(v)&&!(a==='får'&&j>i+1))add(`${a} … ${v}`,`${a} … ${PRES.get(v)}`,`Nach „${a}“ steht der Infinitiv.`);
+        if(PRES.has(v)&&!VERB.has(v)&&!MODAL.includes(v)&&!(a==='får'&&j>i+1))add(`${a} … ${v}`,`${a} … ${PRES.get(v)}`,`Nach „${a}“ steht der Infinitiv.`);
       }
       // jag är heter
       if(a==='är'&&PRON.includes(t[i-1])&&PRES.has(b)&&b!=='är')add(`är ${b}`,b,'Hier reicht das eine Verb.');
