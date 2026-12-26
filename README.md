@@ -27,7 +27,7 @@ Unter **Gespräch** stehen 16 Situationen, geordnet nach Orten. Jede zeigt vorab
 
 ## Mit Pelle sprechen
 
-Unter **Gespräch** auf **Sprechen** umschalten und beim ersten Mal das Mikrofon erlauben. Pelle liest seine Antworten und die Korrekturen vor und hört danach wieder zu. Seine Stimme kommt dabei vom iPad (siehe „Wenn nichts zu hören ist“). Die Spracherkennung kommt vom iPad und fällt in Apps auf dem Home-Bildschirm manchmal aus. Dann wechselt die App zum Diktieren über die Tastatur, wofür unter **Einstellungen, Allgemein, Tastatur** die Diktierfunktion und die schwedische Tastatur eingerichtet sein müssen.
+Unter **Gespräch** auf **Sprechen** umschalten und beim ersten Mal das Mikrofon erlauben. Pelle liest seine Antworten vor und hört danach wieder zu. Die Verbesserungen stehen nur zum Lesen da, über „Anhören“ lassen sie sich einzeln abspielen. Seine Stimme kommt dabei vom iPad (siehe „Wenn nichts zu hören ist“). Die Spracherkennung kommt vom iPad und fällt in Apps auf dem Home-Bildschirm manchmal aus. Dann wechselt die App zum Diktieren über die Tastatur, wofür unter **Einstellungen, Allgemein, Tastatur** die Diktierfunktion und die schwedische Tastatur eingerichtet sein müssen.
 
 ## Wenn nichts zu hören ist
 
@@ -37,7 +37,7 @@ Safari zeigt Web-Apps nachgeladene Stimmen oft nicht an. Die App bittet das iPad
 
 ## Grammatik
 
-Die 50 Lektionen bauen aufeinander auf. Jede beginnt mit zwei Sätzen aus früheren Lektionen, übt dann das Neue und verlangt danach ganze Sätze: übersetzen, umformen, Neues mit Bekanntem verbinden und einen kurzen eigenen Text schreiben. Mit eingeschalteter KI prüft Claude abweichende Sätze und den eigenen Text, das zählt zum täglichen KI-Limit. Unter **Gemischte Wiederholung** kommt zuerst dran, was noch unsicher ist.
+Die 50 Lektionen sind nummeriert und bauen aufeinander auf. Die Nummer ist die empfohlene Reihenfolge, „Als Nächstes“ zeigt die nächste offene Lektion. Jede beginnt mit zwei Sätzen aus früheren Lektionen, übt dann das Neue und verlangt danach ganze Sätze: übersetzen, umformen, Neues mit Bekanntem verbinden und einen kurzen eigenen Text schreiben. Mit eingeschalteter KI prüft Claude abweichende Sätze und den eigenen Text, das zählt zum täglichen KI-Limit. Unter **Üben, Gemischte Wiederholung** kommt zuerst dran, was noch unsicher ist.
 
 ## Kurzer Tag
 
@@ -46,6 +46,10 @@ Auf der Seite **Heute** lässt sich zwischen **Ganzer Tag** und **Kurzer Tag** w
 ## Fehlerheft
 
 Das Fehlerheft steht auf der Startseite **Heute** unter den drei Tagesschritten. Fehler aus Gesprächen, geschriebenen Grammatiksätzen und undeutlich gesprochene Wörter merkt sich die App von selbst. Beim Bereich **Ganze Sätze schreiben** nimmt man sie mit einem Knopf auf. Wiederholt wird am nächsten Tag, dann nach 3, 7 und 16 Tagen. War ein Satz viermal richtig, gilt er als geschafft, nach einem Fehler beginnt er von vorn. Einträge lassen sich jederzeit entfernen.
+
+## Üben
+
+Auf der Seite **Üben** steht alles, was freiwillig ist: gemischte Wiederholung der Grammatik, 17 kurze Texte zum Übersetzen, die Vergangenheitsformen von über 300 Verben sowie Synonyme und Gegenteile. Zuerst kommen deine gelernten Wörter, was falsch war, kommt früher wieder. Eine Aufgabe zählt als sicher, wenn sie zweimal hintereinander richtig war. Die Inhalte stehen in `uebungen.json` und im Wortschatz.
 
 ## Hören und Lesen
 
@@ -71,7 +75,7 @@ Freiwillig geht es auch automatisch. Dafür braucht es ein **zweites, privates**
 1. In der App unter **Mehr** zur Sicherheit eine Sicherung speichern.
 2. Im Repository der App **Add file**, **Upload files** antippen und alle Dateien aus dem entpackten Ordner auswählen. Gleichnamige Dateien werden ersetzt, gelöscht werden muss nichts.
 3. Warten, bis alle Dateien geladen sind, dann **Commit changes**.
-4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 60 MB).
+4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 75 MB).
 
 ## Eigene Anpassungen am Wortschatz
 
@@ -100,7 +104,7 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
 | `aussprache.js`, `speech-sdk.js` | Zusatzfunktion Aussprache mit dem Speech SDK von Microsoft, nur mit eigenem Schlüssel |
 | `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
-| `audio-1.bin` bis `audio-7.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
+| `audio-1.bin` bis `audio-8.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline-Betrieb und Home-Bildschirm |
 
 ## Quellen

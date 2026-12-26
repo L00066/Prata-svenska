@@ -1,8 +1,8 @@
 // Hält alle Dateien offline bereit. Neue Fassungen kommen von selbst an: App-Dateien werden bei jedem Start im Netz geprüft,
 // Aufnahmen tragen eine Kennung aus audio.json, die sich mit ihrem Inhalt ändert.
-const VER='91501180'; // ändert sich mit jeder Fassung, damit das iPad sie bemerkt
+const VER='6524cb7a'; // ändert sich mit jeder Fassung, damit das iPad sie bemerkt
 const APP='app-v1',AUDIO='audio-v1';
-const FILES=['./','index.html','app.css','app.js','lang.js','srs.js','bild.js','pen.js','texte.js','grammatik.js','felder.js','einstufung.js','cloud.js','fehler.js','wichtel.js','ai.js','aussprache.js','speech-sdk.js','words.json','dialogs.json','content.json','grammatik.json','images.json','audio.json','manifest.json','icon-180.png','icon-512.png'];
+const FILES=['./','index.html','app.css','app.js','lang.js','srs.js','bild.js','pen.js','texte.js','grammatik.js','felder.js','einstufung.js','cloud.js','fehler.js','uebungen.js','wichtel.js','ai.js','aussprache.js','speech-sdk.js','words.json','dialogs.json','content.json','grammatik.json','uebungen.json','images.json','audio.json','manifest.json','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const a=await caches.open(APP);await a.addAll(FILES.map(f=>new Request(f,{cache:'reload'})));
   const v=(await (await a.match('audio.json')).json())._,b=await caches.open(AUDIO);for(const n in v){const u=`audio-${n}.bin?v=${v[n]}`;if(!await b.match(u)){for(const k of await b.keys())if(new URL(k.url).pathname.endsWith(`audio-${n}.bin`))await b.delete(k);await b.add(u)}}self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));

@@ -89,7 +89,7 @@ export function einstufung(x){
   function gresult(){
     const T=rg.l.filter(e=>e.good||e.n>e.ok),sel=rg.sel??=new Set(T.filter(e=>e.good).map(e=>e.g.id));
     main.innerHTML=`<div class="wrap"><div class="top"><button class="ic" id="e-q" aria-label="Test abbrechen">${ic('x')}</button><span class="mut">Einstufungstest</span></div><h1 style="margin-top:16px">Dein Ergebnis</h1><p style="margin:12px 0">${T.length?'Lektionen mit Haken kannst du schon. Nimm den Haken weg, wenn du eine trotzdem lernen möchtest.':'Du hast noch keine Lektion zu Ende getestet.'}</p>
-    ${LV.map(l=>{const g=T.filter(e=>e.g.lv===l);return g.length?`<h2 class="gh">${l}</h2><div class="set">${g.map(e=>`<label><span class="t">${esc(e.g.t)}<small>${e.good?'alles richtig':'noch nicht sicher'}</small></span><input type="checkbox" data-l="${e.g.id}" ${sel.has(e.g.id)?'checked':''}></label>`).join('')}</div>`:''}).join('')}
+    ${LV.map(l=>{const g=T.filter(e=>e.g.lv===l);return g.length?`<h2 class="gh">${l}</h2><div class="set">${g.map(e=>`<label><span class="t">${GR.nr(e.g.id)}. ${esc(e.g.t)}<small>${e.good?'alles richtig':'noch nicht sicher'}</small></span><input type="checkbox" data-l="${e.g.id}" ${sel.has(e.g.id)?'checked':''}></label>`).join('')}</div>`:''}).join('')}
     <div class="say"><div class="row"><button class="btn" id="e-ok"></button><button class="btn line" id="e-no">Verwerfen</button></div></div></div>`;
     const sum=()=>$('#e-ok').textContent=sel.size?`${sel.size} ${sel.size===1?'Lektion':'Lektionen'} überspringen`:'Fertig, nichts überspringen';sum();leave('#grammatik');
     $$('[data-l]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.l):sel.delete(c.dataset.l);sum()});

@@ -71,20 +71,21 @@ export function grammatik(x){
   const review=()=>{know();return repeat(G.filter(g=>known(g.id)),8).map(q=>({...q,st:'Gemischte Wiederholung'}))};
 
   /* Ansicht */
+  // Die Nummer ist die empfohlene Reihenfolge. weiter: die erste Lektion, die noch nicht geschafft ist.
+  const nr=id=>G.findIndex(g=>g.id===id)+1,weiter=()=>[...G.slice(from()),...G.slice(0,from())].find(g=>!known(g.id));
   let open=null;
   const shaky=()=>G.filter(g=>known(g.id)&&S().gr[g.id]?.e<.55).sort((a,b)=>S().gr[a.id].e-S().gr[b.id].e).slice(0,3);
-  const levels=()=>LV.map(l=>`<h2 class="gh">${l}</h2><div class="tiles">${G.filter(g=>g.lv===l).map(g=>{const s=S().gram[g.id];return`<button class="tile" data-open="${g.id}">${pic(g.im)}<span><b>${esc(g.t)}</b></span>${s?`<span class="chip ${good(s)?'ok':''}">${s.p?'Kannst du schon':`${s.ok} von ${s.of}`}</span>`:''}</button>`}).join('')}</div>`).join('');
+  const levels=()=>{const w=weiter()?.id;return LV.map(l=>`<h2 class="gh">${l}</h2><div class="tiles">${G.filter(g=>g.lv===l).map(g=>{const s=S().gram[g.id];return`<button class="tile lek ${g.id===w?'jetzt':''}" data-open="${g.id}"><span class="lnr ${good(s)?'on':''}" aria-label="Lektion ${nr(g.id)}">${nr(g.id)}</span><span><b>${esc(g.t)}</b>${g.id===w?'<span class="mut">Als Nächstes</span>':''}</span>${pic(g.im)}${s?`<span class="chip ${good(s)?'ok':''}">${s.p?'Kannst du schon':`${s.ok} von ${s.of}`}</span>`:''}</button>`}).join('')}</div>`).join('')};
   function view(){
     x.quiet();drawNav('grammatik');if(open)return lesson(open);const g=daily(),t=today(),n=G.filter(g=>good(S().gram[g.id])).length;
-    main.innerHTML=`<div class="wrap"><h1>Grammatik</h1><div class="feat">${pic(g.im,'xl')}<div><span class="tag">${t.g?'Heute schon geschafft':'Deine Lektion für heute'}</span><h2>${esc(g.t)}</h2><p class="mut">${g.lv}, etwa zehn Minuten${g.up.length?`. Baut auf: ${g.up.map(u=>esc(B[u].t)).join(', ')}`:''}</p><button class="btn" data-open="${g.id}">${t.g?'Noch einmal üben':'Lektion beginnen'}</button></div></div>${S().test.g?'':`<div class="note offer"><div><b>Kannst du schon etwas Grammatik?</b><p>Der Einstufungstest findet einmalig heraus, welche Lektionen du überspringen kannst.</p></div><a class="btn" href="#gtest">Grammatik testen</a></div>`}${n>=2?`<div class="feat two">${pic('🔁')}<div><h3>Gemischte Wiederholung</h3><p class="mut">Acht ganze Sätze aus allem, was du schon kannst.${shaky().length?` Noch unsicher: ${shaky().map(v=>esc(v.t)).join(', ')}.`:''}</p></div><button class="btn line" id="mixed">Üben</button></div>`:''}<section class="sec"><p class="mut">${n} von ${G.length} Lektionen geschafft. Jeden Tag kommt die nächste dran. Du kannst auch vorgehen oder etwas wiederholen.</p>${levels()}</section></div>`;
+    main.innerHTML=`<div class="wrap"><h1>Grammatik</h1>${x.fort("g")}<div class="feat">${pic(g.im,'xl')}<div><span class="tag">${t.g?'Heute schon geschafft':'Deine Lektion für heute'}</span><h2>${nr(g.id)}. ${esc(g.t)}</h2><p class="mut">Lektion ${nr(g.id)} von ${G.length}, ${g.lv}, etwa zehn Minuten${g.up.length?`. Baut auf: ${g.up.map(u=>`${nr(u)}. ${esc(B[u].t)}`).join(', ')}`:''}</p><button class="btn" data-open="${g.id}">${t.g?'Noch einmal üben':'Lektion beginnen'}</button></div></div>${S().test.g?'':`<div class="note offer"><div><b>Kannst du schon etwas Grammatik?</b><p>Der Einstufungstest findet einmalig heraus, welche Lektionen du überspringen kannst.</p></div><a class="btn" href="#gtest">Grammatik testen</a></div>`}<section class="sec"><p class="mut">${n} von ${G.length} Lektionen geschafft. Geh der Nummer nach vor, denn jede Lektion baut auf den früheren auf. Eine grüne Nummer heißt geschafft.</p>${levels()}</section></div>`;
     $$('[data-open]').forEach(b=>b.onclick=()=>{open=b.dataset.open;view();scrollTo(0,0)});
-    $('#mixed')?.addEventListener('click',()=>{main.innerHTML=`<div class="wrap" style="max-width:820px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">Grammatik</span></div><h1>Gemischte Wiederholung</h1><section class="sec" id="gz"></section></div>`;$('#bk').onclick=()=>{view();scrollTo(0,0)};run(null,'mix');scrollTo(0,0)});
   }
   function lesson(id){
     const g=B[id];
-    main.innerHTML=`<div class="wrap" style="max-width:820px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">Grammatik, ${g.lv}</span></div><div class="ph">${pic(g.im,'xl')}<h1>${esc(g.t)}</h1></div>
+    main.innerHTML=`<div class="wrap" style="max-width:820px"><div class="top"><button class="ic" id="bk" aria-label="Zurück">${ic('back')}</button><span class="mut">Lektion ${nr(id)} von ${G.length}, ${g.lv}</span></div><div class="ph">${pic(g.im,'xl')}<h1>${nr(id)}. ${esc(g.t)}</h1></div>
     <div class="rule">${g.b.map(b=>typeof b==='string'?`<p>${md(b)}</p>`:`<table>${b.map(r=>`<tr>${r.map(c=>`<td>${md(c)}</td>`).join('')}</tr>`).join('')}</table>`).join('')}</div>
-    <div class="note" style="margin-top:18px;display:grid;gap:8px"><b>${g.up.length?'So passt es zu dem, was du schon kannst':'Gut zu wissen'}</b><p>${md(g.k)}</p>${g.up.length?`<div class="chips"><span class="mut">Baut auf:</span>${g.up.map(u=>`<button class="chip ${known(u)?'hi':''}" data-up="${u}">${esc(B[u].t)}</button>`).join('')}</div>`:''}</div>
+    <div class="note" style="margin-top:18px;display:grid;gap:8px"><b>${g.up.length?'So passt es zu dem, was du schon kannst':'Gut zu wissen'}</b><p>${md(g.k)}</p>${g.up.length?`<div class="chips"><span class="mut">Baut auf:</span>${g.up.map(u=>`<button class="chip ${known(u)?'hi':''}" data-up="${u}">${nr(u)}. ${esc(B[u].t)}</button>`).join('')}</div>`:''}</div>
     <h2 style="margin:26px 0 12px">Beispiele</h2><div class="lns showde">${g.ex.map(([sv,de])=>`<div class="ln">${x.playBtn('m:'+sv,'sm')}<div><p>${tap(sv,de,'m:'+sv)}</p><p class="mut de">${esc(de)}</p></div></div>`).join('')}</div>
     <section class="sec" id="gz"><div class="row"><button class="btn" id="go">Zu den Aufgaben</button><button class="btn line" id="gs">Nur Sätze schreiben</button></div></section></div>`;
     $('#bk').onclick=()=>{open=null;view();scrollTo(0,0)};$('#go').onclick=()=>run(g);$('#gs').onclick=()=>run(g,'sk');$$('[data-up]').forEach(b=>b.onclick=()=>{open=b.dataset.up;view();scrollTo(0,0)});
@@ -102,7 +103,7 @@ export function grammatik(x){
       const sent=q.sv||(q.p?variants(q.p)[0]:q.pre+q.a+q.post);
       const form=(f,b='Prüfen')=>`<form id="qf" class="card" style="margin:0;gap:12px">${f}<button class="btn">${b}</button></form>`;
       box.innerHTML=`<div class="qz">${n}${q.k==='o'?`<h3>Bau den Satz</h3><p class="gap" style="font-weight:500">${esc(q.de)}</p><div class="toks out" id="out" lang="sv"></div><div class="toks" id="pool" lang="sv"></div>`
-        :q.k==='s'?`<h3>${esc(q.q)}</h3><p class="gap" style="font-weight:500">${esc(q.de)}</p>${hints(q)}${form(x.field('qa','Dein Satz'))}`
+        :q.k==='s'?`${q.ctx||''}<h3>${esc(q.q)}</h3><p class="gap" style="font-weight:500">${esc(q.de)}</p>${hints(q)}${form(x.field('qa','Dein Satz'))}`
         :q.k==='u'?`<h3>${esc(q.q)}</h3><p class="gap" lang="sv" style="font-weight:500">${esc(q.src)}</p>${hints(q)}${form(x.field('qa','Der ganze neue Satz'))}`
         :q.k==='a'?`<h3>Sprich den Satz</h3><p class="gap" lang="sv">${q.sv.split(' ').map(t=>norm(t)===norm(q.w)?`<mark>${esc(t)}</mark>`:esc(t)).join(' ')}</p><p class="mut">Hör ihn dir an und achte auf „${esc(q.w)}“.</p><div class="row">${x.playBtn('m:'+q.sv)}<button class="mic" id="pm" aria-label="Aufnehmen">${ic('mic')}</button><button class="tr" id="pk" style="color:var(--lake);font-weight:600;min-height:44px">Überspringen</button></div><p id="ps" class="mut" role="status">Tippe auf das Mikrofon und sprich.</p>`
         :q.k==='f'?`<h3>Jetzt du</h3><p>${esc(q.q)}</p>${form(area('qa','Schreib hier auf Schwedisch'))}`
@@ -144,11 +145,13 @@ export function grammatik(x){
     function done(){
       if(X)return X.done(ok,of,box);
       const good=of?ok/of>=PASS:true,mixed=mode==='mix';if(!mixed){const s=S().gram[g.id],t=today();S().gram[g.id]={n:(s?.n||0)+1,ok,of:of||1,last:Date.now()};if(!of)S().gram[g.id].ok=1;t.g=(t.g||0)+1;save()}
-      const w=shaky();
-      box.innerHTML=`<div class="ans ${good?'':'bad'}" role="status"><b>${ok} von ${of} richtig.</b> ${mixed?(w.length?`Das kommt bald wieder dran: ${w.map(v=>esc(v.t)).join(', ')}.`:'Das sitzt.'):good?'Morgen kommt die nächste Lektion dran. Diese hier begegnet dir in späteren Lektionen wieder.':'Die Lektion kommt morgen noch einmal. Lies dir die Regel ruhig ein zweites Mal durch.'}</div><div class="row"><button class="btn line" id="ag">Noch einmal üben</button><button class="btn line" id="al">Alle Lektionen</button></div>`;
-      $('#ag').onclick=()=>{run(g,mode);box.scrollIntoView({block:'start'})};$('#al').onclick=()=>{open=null;view();scrollTo(0,0)};
+      const w=shaky(),nx=!mixed&&good&&weiter();
+      box.innerHTML=`<div class="ans ${good?'':'bad'}" role="status"><b>${ok} von ${of} richtig.</b> ${mixed?(w.length?`Das kommt bald wieder dran: ${w.map(v=>esc(v.t)).join(', ')}.`:'Das sitzt.'):good?'Morgen geht es mit der nächsten Lektion weiter, oder du machst gleich weiter. Diese hier begegnet dir in späteren Lektionen wieder.':'Die Lektion kommt morgen noch einmal. Lies dir die Regel ruhig ein zweites Mal durch.'}</div><div class="row">${nx?`<button class="btn" id="nl">Weiter mit ${nr(nx.id)}. ${esc(nx.t)}</button>`:''}<button class="btn line" id="ag">Noch einmal üben</button><button class="btn line" id="al">${mixed?'Zur Übungsseite':'Alle Lektionen'}</button></div>`;
+      $('#nl')?.addEventListener('click',()=>{open=nx.id;view();scrollTo(0,0)});$('#ag').onclick=()=>{run(g,mode);box.scrollIntoView({block:'start'})};$('#al').onclick=()=>{if(mixed){location.hash='#ueben';return}open=null;view();scrollTo(0,0)};
     }
     next();box.scrollIntoView({block:'start'});
   }
-  return{session:X=>run(null,'fh',X),view,daily,tasks,variants,flat,good,B,home:()=>{open=null}};
+  // Für die Übungsseite: wie viele Lektionen geschafft sind, was wackelt und wie viel davon sicher sitzt
+  const stand=()=>{const l=G.filter(g=>known(g.id)),f=l.filter(g=>(S().gr[g.id]?.e??0)>=.7).length;return{n:l.length,w:shaky().map(g=>g.t),p:l.length?Math.floor(f/l.length*100):0}};
+  return{stand,misch:()=>run(null,'mix'),session:X=>run(null,'fh',X),view,daily,tasks,variants,flat,good,B,nr,home:()=>{open=null}};
 }
