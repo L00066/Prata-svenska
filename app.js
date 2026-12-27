@@ -1,23 +1,23 @@
-import {uebungen} from './uebungen.js?v=46b8cd76';
-import {spiel} from './spiel.js?v=46b8cd76';
-import {netz} from './netz.js?v=46b8cd76';
-import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=46b8cd76';
-import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=46b8cd76';
-import {setImages,pic} from './bild.js?v=46b8cd76';
-import {penHtml,bindPen} from './pen.js?v=46b8cd76';
-import {texte} from './texte.js?v=46b8cd76';
-import {FELDER} from './felder.js?v=46b8cd76';
-import {einstufung} from './einstufung.js?v=46b8cd76';
-import {grammatik} from './grammatik.js?v=46b8cd76';
-import {fehler} from './fehler.js?v=46b8cd76';
-import {jubel,nej,da} from './wichtel.js?v=46b8cd76';
-import {kontoOn,abgleich,offen,vergiss,kurzText,kontoHtml,bindKonto,K as KO} from './konto.js?v=46b8cd76';
-import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=46b8cd76';
+import {uebungen} from './uebungen.js?v=f622f221';
+import {spiel} from './spiel.js?v=f622f221';
+import {netz} from './netz.js?v=f622f221';
+import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=f622f221';
+import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=f622f221';
+import {setImages,pic} from './bild.js?v=f622f221';
+import {penHtml,bindPen} from './pen.js?v=f622f221';
+import {texte} from './texte.js?v=f622f221';
+import {FELDER} from './felder.js?v=f622f221';
+import {einstufung} from './einstufung.js?v=f622f221';
+import {grammatik} from './grammatik.js?v=f622f221';
+import {fehler} from './fehler.js?v=f622f221';
+import {jubel,nej,da} from './wichtel.js?v=f622f221';
+import {kontoOn,abgleich,offen,vergiss,kurzText,kontoHtml,bindKonto,torHtml,bindTor,K as KO} from './konto.js?v=f622f221';
+import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=f622f221';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=$('#main'),nav=$('#nav');
-const KEY='svenska-v1',VERSION='3.15',BUILD=new URL(import.meta.url).searchParams.get('v');
+const KEY='svenska-v1',VERSION='3.17',BUILD=new URL(import.meta.url).searchParams.get('v');
 const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false,voice:false,dikt:false,azKey:'',azRegion:'westeurope',tomte:'ton',kurz:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},gr:{},fh:{},tk:{},ue:{},test:{}};
 let FH,HT={},S=load(),W=[],BY={},D,A,LINE={},T,GR,E,UE,U;
 
@@ -188,7 +188,7 @@ function home(){
   const go=!s.cards?['#lernen',first?'Los geht’s':'Weiterlernen']:!s.sent?[fd?'#fehler':'#skriv','Sätze schreiben']:!s.talk?['#prata','Mit Pelle reden']:kz?['#lexikon','Wörter ansehen']:!t.g?['#grammatik','Zur Grammatik']:!t.h?['#hoeren','Audio des Tages hören']:['#lexikon','Wörter ansehen'];
   const step=(done,i,h,p,a,b)=>`<li class="${done?'done':''}"><span class="dot">${ic(done?'ok':i)}</span><div><h3>${h}</h3><p>${p}</p></div><a class="btn line" href="${a}">${b}</a></li>`;
   main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>${all?'Bra jobbat!':new Date().getHours()<11?'God morgon!':new Date().getHours()<18?'Hej!':'God kväll!'}</h1><p>${line}</p>${st?`<span class="streak">${st} ${st===1?'Tag':'Tage'} in Folge</span>`:''}<a class="btn sun" href="${go[0]}">${go[1]}</a></div>${scene}</div></div>
-  <div class="wrap">${fort("w","g")}${E.offer()}${first?kontoOn()?'':'<p class="mut">Schon ein Konto? <a href="#mehr" id="k-hin" style="color:var(--lake)">Anmelden und Lernstand holen</a></p>':`<div class="row umf" role="group" aria-label="Umfang für heute"><button class="btn line sm" data-kz="0" aria-pressed="${!kz}">Ganzer Tag</button><button class="btn line sm" data-kz="1" aria-pressed="${kz}">Kurzer Tag, 10 Minuten</button></div>`}<ul class="steps">
+  <div class="wrap">${fort("w","g")}${E.offer()}${first?'':`<div class="row umf" role="group" aria-label="Umfang für heute"><button class="btn line sm" data-kz="0" aria-pressed="${!kz}">Ganzer Tag</button><button class="btn line sm" data-kz="1" aria-pressed="${kz}">Kurzer Tag, 10 Minuten</button></div>`}<ul class="steps">
   ${step(s.cards,'card','Wörter lernen und wiederholen',s.cards?`Heute ${t.n} neu, ${t.r} Antworten`:[d?`${d} zu wiederholen`:'',n?`${n} neue Wörter`:''].filter(Boolean).join(', '),'#lernen',s.cards?'Mehr üben':'Lernen')}
   ${step(s.sent,'pen','Ganze Sätze schreiben',first?'Kommt nach den ersten Wörtern':`${Math.min(sentN(),sentGoal())} von ${sentGoal()} Sätzen${fd?', aus deinem Fehlerheft':''}`,fd?'#fehler':'#skriv','Schreiben')}
   ${step(s.talk,'talk','Gespräch mit Pelle',t.talk?`${t.talk} heute geführt`:kz?'Drei Antworten genügen':'Jeden Tag ein Gespräch','#prata','Reden')}
@@ -201,7 +201,6 @@ function home(){
    return`<div class="lv"><div class="row" style="justify-content:space-between"><b>${l}</b><span class="mut">${r+le} von ${a.length} Wörtern gelernt oder begonnen, ${proz(r,a.length)} gelernt</span></div><div class="bar"><i style="width:${r/a.length*100}%"></i><i style="width:${le/a.length*100}%"></i></div></div>`}).join('')}
    <p class="mut">Zuerst kommen deine eigenen Wörter und alle aus ${LV[rank(S.set.level)]}, danach die nächsten Niveaus.</p></section></div>`;
   $$('[data-kz]').forEach(b=>b.onclick=()=>{today().kurz=+b.dataset.kz;ses=null;markDay();const y=scrollY;home();scrollTo(0,y)});
-  $('#k-hin')?.addEventListener('click',()=>{(S.set.auf??={}).konto=true;save()});
   $('#e-x')?.addEventListener('click',()=>{S.test.x=Date.now();save();home();toast('Den Test findest du weiter unter „Mehr“.')});
 }
 
@@ -292,26 +291,33 @@ const notes=(n)=>n.map(x=>`<div><b>${esc(x.bad)}</b>${x.good?` wird zu <b>${esc(
 /* ---------- Sätze schreiben ---------- */
 let wr=null;
 const same=x=>norm(x).replace(/\bidag\b/g,'i dag').replace(/\bimorgon\b/g,'i morgon').replace(/\bigår\b/g,'i går').replace(/\bikväll\b/g,'i kväll');
+// Zusätzliche Sätze zum Übersetzen. neu: Wörter, die noch nicht gelernt sind; sie stehen bei der Aufgabe dabei. S.seen zählt, wie oft ein Satz schon dran war.
+let XS;function vorrat(){
+  XS??=U.s.map(([de,p,lv])=>{const L=GR.variants(p);return{de,p,lv,L,key:'x:'+L[0],au:'m:'+L[0],h:HT[p]||[]}});
+  const k=new Set(learned().map(w=>w.id)),max=LV.indexOf(cur());return XS.map(x=>({...x,neu:x.h.filter(i=>!k.has(i)).length,passt:LV.indexOf(x.lv)<=max}))}
+const gezeigt=k=>{S.seen[k]=(S.seen[k]||0)+1};
 function write(){
   drawNav('heute');const l=learned();
   if(!l.some(w=>w.ex&&w.exde)){main.innerHTML=`<div class="wrap"><div class="card"><div class="q"><h1>Erst ein paar Wörter</h1><p>Die Sätze bestehen aus Wörtern, die du schon gelernt hast.</p><a class="btn" href="#lernen">Wörter lernen</a></div></div></div>`;return}
-  if(!wr||wr.day!==dayKey())wr={day:dayKey(),last:[]};
-  const pool=l.filter(w=>!wr.last.includes(w.id)&&w.ex?.split(' ').length>2&&w.exde),w=(pool.length?pool:l.filter(w=>w.ex&&w.exde)).sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0)||Math.random()-.5)[0];
-  wr.last=[...wr.last,w.id].slice(-10);const t=today(),g=sentGoal();
+  // Am seltensten Gezeigtes zuerst. Der Satz zählt schon beim Anzeigen, damit er nach einer Unterbrechung nicht gleich wiederkommt.
+  const alle=[...l.filter(w=>w.ex?.split(' ').length>2&&w.exde).map(w=>({key:w.id,de:w.exde,L:[w.ex],au:'s:'+w.id,w})),...vorrat().filter(x=>x.passt&&x.neu<=2)];
+  if(!alle.length)alle.push(...l.filter(w=>w.ex&&w.exde).map(w=>({key:w.id,de:w.exde,L:[w.ex],au:'s:'+w.id,w})));
+  const q=T.mix(alle.filter(x=>x.key!==wr)).sort((a,b)=>(S.seen[a.key]||0)-(S.seen[b.key]||0))[0]||alle[0],w=q.w,t=today(),g=sentGoal();
+  wr=q.key;gezeigt(wr);save();
   main.innerHTML=`<div class="wrap"><div class="top"><a class="ic" href="#heute" aria-label="Beenden">${ic('x')}</a><div class="bar"><i style="width:${Math.min(1,sentN()/g)*100}%"></i></div><span class="mut">${sentN()} von ${g}</span></div>
-  <div class="card"><div class="q"><span class="tag">Schreib den Satz auf Schwedisch</span><span style="font-size:28px;font-weight:700;line-height:1.25">${esc(w.exde)}</span><span class="mut">Benutze <b lang="sv">${esc(w.sv)}</b> (${esc(shortDe(w.de))})</span></div><form id="f" class="card" style="margin:0;gap:12px">${field('a','Dein Satz')}<button class="btn">Prüfen</button></form><div id="res" class="card" style="margin:0"></div></div></div>`;
+  <div class="card"><div class="q"><span class="tag">Schreib den Satz auf Schwedisch</span><span style="font-size:28px;font-weight:700;line-height:1.25">${esc(q.de)}</span>${w?`<span class="mut">Benutze <b lang="sv">${esc(w.sv)}</b> (${esc(shortDe(w.de))})</span>`:GR.hints(q)}</div><form id="f" class="card" style="margin:0;gap:12px">${field('a','Dein Satz')}<button class="btn">Prüfen</button></form><div id="res" class="card" style="margin:0"></div></div></div>`;
   bindKeys();$('#a').focus({preventScroll:true});
   $('#f').onsubmit=e=>{e.preventDefault();const v=$('#a').value.trim();if(!v)return;
-    const ok=same(v)===same(w.ex);
-    const T=same(w.ex).split(' '),G=same(v).split(' '),n=ok?[]:check(v),miss=T.filter(x=>!G.includes(x)).length;
-    const near=!ok&&!n.length&&uses(w,v)&&miss<=1;
+    const ok=q.L.some(m=>GR.flat(m)===GR.flat(v)),ex=q.L.map(m=>[GR.missing(v,m).n,m]).sort((a,b)=>a[0]-b[0])[0][1];
+    const R=GR.flat(ex).split(' '),G=GR.flat(v).split(' '),n=ok?[]:check(v),miss=R.filter(x=>!G.includes(x)).length;
+    const near=!!w&&!ok&&!n.length&&uses(w,v)&&miss<=1,au=A[q.au]&&ex===q.L[0]?q.au:'m:'+ex;
     $('#res').innerHTML=`<div class="ans ${ok?'':'bad'}" role="status">${ok?'<b>Precis! Genau so.</b>':near?'<b>Das klingt gut.</b> Der Mustersatz lautet etwas anders.':'<b>Vergleiche mit dem Mustersatz.</b>'}${n.length?`<div style="margin-top:8px;display:grid;gap:4px">${notes(n)}</div>`:''}</div>
-    <div class="ex">${playBtn('s:'+w.id)}<div><p lang="sv">${w.ex.split(' ').map(x=>G.includes(norm(x))?esc(x):`<mark>${esc(x)}</mark>`).join(' ')}</p><p class="mut">${ok?'':'Rot: fehlt bei dir oder ist anders geschrieben.'}</p></div></div>
+    <div class="ex">${playBtn(au)}<div><p lang="sv">${ok?esc(ex):GR.missing(v,ex).html}</p><p class="mut">${ok?'':GR.missing(v,ex).html.includes('<mark>')?'Rot: fehlt bei dir oder ist anders geschrieben.':'In deinem Satz steht etwas zu viel.'}</p></div></div>
     <div class="row">${ok||near?'':'<button class="btn line" id="re">Noch einmal</button><button class="btn line" id="fx">Ins Fehlerheft</button>'}<button class="btn" id="nx">Weiter</button></div>`;
-    if(!(ok?yay:near?()=>false:nix)('s:'+w.id,w.ex))play('s:'+w.id,true);$('#f .btn').disabled=true;$('#a').blur();
-    if($('#fx'))$('#fx').onclick=e=>{FH.add({sv:w.ex,de:w.exde,me:v,note:n.map(x=>x.why),src:'Sätze schreiben'});e.target.disabled=true;e.target.textContent='Im Fehlerheft'};
+    if(!(ok?yay:near?()=>false:nix)(au,ex))play(au,true);$('#f .btn').disabled=true;$('#a').blur();
+    if($('#fx'))$('#fx').onclick=e=>{FH.add({sv:ex,p:q.p||'',de:q.de,me:v,note:n.map(x=>x.why),src:'Sätze schreiben'});e.target.disabled=true;e.target.textContent='Im Fehlerheft'};
     if($('#re'))$('#re').onclick=()=>{$('#res').innerHTML='';$('#f .btn').disabled=false;$('#a').value='';$('#a').focus()};
-    $('#nx').onclick=()=>{S.seen[w.id]=(S.seen[w.id]||0)+1;today().sent++;markDay();if(sentN()===sentGoal()){toast('Sätze geschafft!');location.hash=status().talk?'#heute':'#prata'}else write()};
+    $('#nx').onclick=()=>{today().sent++;markDay();if(sentN()===sentGoal()){toast('Sätze geschafft!');location.hash=status().talk?'#heute':'#prata'}else write()};
     $('#nx').focus({preventScroll:true});$('#res').scrollIntoView({block:'nearest'})};
 }
 
@@ -437,7 +443,7 @@ function answer(v){
 }
 async function aiAnswer(v){
   const T=talk;T.busy=true;T.hist.push({role:'user',text:v});drawTalk();
-  let r;try{const m=await import('./ai.js?v=46b8cd76');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
+  let r;try{const m=await import('./ai.js?v=f622f221');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}
   if(talk!==T)return;T.busy=false;if(!r.error&&r.corrected)T.log.findLast(m=>m.w==='me').corr=r.corrected;
   if(r.error){T.hist.pop();T.log.pop();T.n--;T.log.push({w:'fix',html:esc(r.error)+' <button class="tr" id="plain" style="color:var(--lake);font-weight:600;min-height:44px">Ohne KI weiterreden</button>'});if(T.voice)Object.assign(V,{pr:null,text:v,st:V.dict?'idle':'check',msg:''});drawTalk(false);if($('#a'))$('#a').value=v;$$('#plain').forEach(b=>b.onclick=()=>plain());return}
@@ -452,7 +458,7 @@ async function aiAnswer(v){
 // Prüft einen geschriebenen Satz mit KI. Ohne KI oder ohne Kontingent kommt null zurück.
 async function judge({model:target,...o}){
   if(!aiOn()||!aiLeft()||!navigator.onLine)return null;
-  let r;try{const m=await import('./ai.js?v=46b8cd76');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
+  let r;try{const m=await import('./ai.js?v=f622f221');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}return r}
 function plain(){const T=talk;T.ai=false;T.phase='topic';T.i=0;T.tries=0;bot(T.d.turns[0].r);drawTalk()}
 
@@ -514,7 +520,7 @@ function vDraw(){
 }
 
 /* Aussprache mit Azure Speech, freiwillig */
-const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=46b8cd76'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
+const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=f622f221'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
 let actx=null;const audio=()=>{if(!actx||actx.state==='closed'){const C=window.AudioContext||window.webkitAudioContext;try{actx=new C({sampleRate:16000})}catch{actx=new C()}}if(actx.state!=='running')actx.resume().catch(()=>{});return actx};
 const weak=p=>p?p.words.filter(w=>w.s<70).sort((a,b)=>a.s-b.s).slice(0,2):[];
 const prHtml=(m,i,T)=>`<div class="pr"><b>Aussprache: ${m.pr.score} von 100</b><div class="chips">${m.pr.words.map(w=>`<button lang="sv" class="chip ${w.s>=80?'hi':w.s>=60?'':'lo'}" data-pw="${esc(w.w)}" aria-label="${esc(w.w)}, ${w.s} von 100, anhören">${esc(w.w)} <small>${w.s}</small></button>`).join('')}</div>${T.over||!T.voice||!azOn()?'':`<button class="tr" data-pp="${i}">${m.corr&&norm(m.corr)!==norm(m.sv)?'Verbesserten Satz':'Satz'} nachsprechen</button>`}</div>`;
@@ -669,13 +675,13 @@ function more(){
   <div class="set"><div class="f"><span class="t"><label for="s-az">Azure-Speech-Schlüssel</label><small>Bleibt nur auf diesem Gerät und ist in keiner Sicherung enthalten. Deine Aufnahmen beim Sprechen gehen dann an Microsoft.</small></span><input id="s-az" type="password" autocomplete="off" value="${esc(s.azKey)}"></div>
   <label><span class="t">Region<small>Dieselbe wie bei deiner Speech-Ressource</small></span><select id="s-rg">${['westeurope','germanywestcentral','swedencentral','northeurope','francecentral','italynorth','norwayeast','switzerlandnorth','switzerlandwest','uksouth'].map(r=>`<option ${r===s.azRegion?'selected':''}>${r}</option>`).join('')}</select></label></div><div class="row" style="margin-top:12px"><button class="btn line" id="s-pb">Verbindung testen</button></div></div></details>
   <details class="cl ab" data-ab="ton" ${auf.ton?'open':''}><summary><span>Ton prüfen</span><small>Falls du nichts hörst</small></summary><div class="abi"><p class="mut">Wörter, Sätze, Grammatik und vorbereitete Gespräche sind Aufnahmen und brauchen keine Stimme auf dem Gerät. Nur freie Antworten der KI, ihre Verbesserungen, deutsche Erklärungen und deine eigenen Wörter spricht das Gerät selbst.</p><div class="row"><button class="btn line" id="t-1">Aufnahme anhören</button><button class="btn line" id="t-2">Gerätestimme anhören</button></div><p id="t-s" role="status" style="margin-top:12px"></p></div></details>
-  <details class="cl ab" data-ab="sicher" ${auf.sicher?'open':''}><summary><span>Sicherung</span><small>${kontoOn()?'Im Konto':cloudOn()?'Automatisch':'Nur auf diesem Gerät'}</small></summary><div class="abi"><p class="mut">${kontoOn()?'Dein Fortschritt wird in deinem Konto gesichert. Eine zusätzliche Sicherung in „Dateien“ ist möglich, aber nicht nötig.':'Dein Fortschritt liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung in „Dateien“ oder leg dir oben ein Konto an.'}</p><div class="row"><button class="btn" id="exp">Sicherung speichern</button><label class="btn line">Sicherung laden<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+  <details class="cl ab" data-ab="sicher" ${auf.sicher?'open':''}><summary><span>Sicherung</span><small>${kontoOn()?'Im Konto':cloudOn()?'Automatisch':'Nur auf diesem Gerät'}</small></summary><div class="abi"><p class="mut">${kontoOn()?'Dein Fortschritt wird in deinem Konto gesichert. Eine zusätzliche Sicherung in „Dateien“ ist möglich, aber nicht nötig.':'Dein Fortschritt liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung in „Dateien“.'}</p><div class="row"><button class="btn" id="exp">Sicherung speichern</button><label class="btn line">Sicherung laden<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
   <details class="cl" id="c-d" ${CL.on?'open':''}><summary>Automatisch in ein privates GitHub-Repository sichern (freiwillig)</summary><p class="mut">Dafür brauchst du ein eigenes <b>privates</b> Repository, nicht das der App, und einen Zugriffsschlüssel (Fine-grained token), der nur für dieses eine Repository gilt und bei „Contents“ lesen und schreiben darf. Der Schlüssel bleibt nur auf diesem Gerät.</p>
   <div class="set"><div class="f"><span class="t"><label for="c-r">Repository</label><small>Zum Beispiel name/mein-lernstand</small></span><input id="c-r" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(CL.repo||'')}"></div><div class="f"><span class="t"><label for="c-t">Zugriffsschlüssel</label></span><input id="c-t" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(CL.token||'')}"></div></div>
   <p class="mut" id="c-s" role="status">${cloudOn()?CL.last?'Zuletzt gesichert: '+new Date(CL.last).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'Eingerichtet, aber noch nicht gesichert.':''}${CL.err?' '+esc(CL.err):''}</p><div class="row"><button class="btn line" id="c-go">${cloudOn()?'Jetzt sichern':'Einschalten'}</button>${CL.repo?'<button class="btn line" id="c-off">Ausschalten und Schlüssel löschen</button>':''}</div></details></div></details>
   <details class="cl ab" data-ab="app" ${auf.app?'open':''}><summary><span>Über die App</span><small>Version ${VERSION}</small></summary><div class="abi"><p><b>Version ${VERSION}</b></p><div class="row"><button class="btn line" id="vs">Nach neuer Version suchen</button></div><p class="mut">${W.length} Wörter, ${G.length} Grammatiklektionen, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die Niveaus A1 bis B1 richten sich nach dem Raster zur Selbstbeurteilung des Gemeinsamen Europäischen Referenzrahmens. Eine amtliche Wortliste gibt es dafür nicht. Die schwedischen Aufnahmen stammen von einer Computerstimme (Supertonic 3). In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></div></details></div>`;
   $$('[data-ab]').forEach(d=>d.addEventListener('toggle',()=>{(s.auf??={})[d.dataset.ab]=d.open;save()}));
-  bindKonto({$,$$,toast,sync:kontoNow,leeren:()=>{S=merge({set:S.set,aiUse:S.aiUse});localStorage.setItem(KEY,JSON.stringify(S));ownIn();ses=null},hat:()=>Object.keys(S.cards).length+Object.keys(S.own).length>0,zeichne:()=>{if(location.hash!=='#mehr')return;const y=scrollY;more();scrollTo(0,y)}});
+  bindKonto({$,$$,toast,sync:kontoNow,raus:()=>location.reload(),zeichne:()=>{if(location.hash!=='#mehr')return;const y=scrollY;more();scrollTo(0,y)}});
   $('#s-l').value=s.level;$('#s-m').value=s.model;const cost=()=>{$('#cost').textContent='Pro Nachricht grob geschätzt '+MODELS.find(m=>m[0]===$('#s-m').value)[2]};cost();
   const set=(id,k,f)=>$(id).addEventListener('change',e=>{s[k]=f(e.target);save();ses=null;if(k==='model')cost();if(k==='ai'&&s.ai&&!s.key)toast('Trag noch deinen API-Schlüssel ein.')});
   set('#s-n','perDay',e=>+e.value);set('#s-l','level',e=>e.value);set('#s-a','autoplay',e=>e.checked);set('#s-kz','kurz',e=>!!e.value);set('#s-t','tomte',e=>e.value);$('#s-t').addEventListener('change',()=>yay('m:Hej! Jag heter Tomte.','Hej! Jag heter Tomte.'));set('#s-ai','ai',e=>e.checked);set('#s-key','key',e=>e.value.trim());set('#s-m','model',e=>e.value);set('#s-x','limit',e=>+e.value);set('#s-az','azKey',e=>e.value.trim());set('#s-rg','azRegion',e=>e.value);
@@ -719,26 +725,37 @@ async function newer(){try{const r=await fetch('sw.js?t='+Date.now(),{cache:'no-
 let seenAt=0;async function hint(){if(Date.now()-seenAt<6e5||!navigator.onLine)return;seenAt=Date.now();if(await newer()&&!$('#nv')){const b=document.createElement('button');b.id='nv';b.className='btn sun';b.textContent='Neue Version laden';b.onclick=()=>location.reload();document.body.append(b)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)hint();else if(talk?.voice&&V.st!=='think'){vStop();vDraw()}});
 
+/* ---------- Anmeldung ---------- */
+// Ohne Anmeldung beginnt die App nicht: Weder Wörter noch Aufnahmen werden geladen. Wer angemeldet ist, bleibt es auch ohne Internet.
+function tor(){
+  document.body.classList.add('tor');
+  return new Promise(ok=>{const zeichne=()=>{main.innerHTML=`<div class="hero"><div class="in"><div class="txt"><h1>Schwedisch lernen</h1><p>Melde dich an, dann geht es dort weiter, wo du aufgehört hast.</p></div>${scene}</div></div><div class="wrap">${torHtml(esc)}</div>`;
+    bindTor({$,$$,hat:()=>Object.keys(S.cards).length+Object.keys(S.own).length>0,leeren:()=>{S=merge({set:S.set,aiUse:S.aiUse});localStorage.setItem(KEY,JSON.stringify(S))},fertig:()=>{document.body.classList.remove('tor');history.replaceState(null,'','#heute');main.innerHTML='<p class="load">Einen Moment, dein Lernstand wird geholt …</p>';ok()}})};zeichne()})}
+
 /* ---------- Start ---------- */
 let C,G;
 const R={ueben:s=>UE.view(s),fehler:()=>FH.view(),grammatik:()=>GR.view(),heute:home,lernen:learn,skriv:write,prata:talkHome,lexikon:lex,mehr:more,test:()=>E.words(),gtest:()=>E.gram(),hoeren:()=>T.hoeren(),lesen:()=>T.lesen(),eigen:own,ord:()=>{const id=pend||trail.at(-1);pend=null;id?word(id):lex()}};
-function route(){const [h,sub]=(location.hash.slice(1)||'heute').split('/');if(h!=='ord')trail=[];if(h!=='grammatik')GR.home();++sayNo;stop();vStop();T.quiet();(R[h]||home)(sub);if(h!=='prata')scrollTo(0,h==='ord'?0:toY);if(h!=='ord')toY=0}
+function route(){if(!kontoOn())return location.reload();const [h,sub]=(location.hash.slice(1)||'heute').split('/');if(h!=='ord')trail=[];if(h!=='grammatik')GR.home();++sayNo;stop();vStop();T.quiet();(R[h]||home)(sub);if(h!=='prata')scrollTo(0,h==='ord'?0:toY);if(h!=='ord')toY=0}
 (async()=>{
+  const frisch=!kontoOn();if(frisch)await tor();
   try{let im;[W,D,A,C,G,im,U]=await Promise.all(['words','dialogs','audio','content','grammatik','images','uebungen'].map(f=>fetch(f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()})));setImages(im);
     // Kommt eine neue Fassung nur halb an, holt ein neuer Versuch den Rest.
     if(!W[0].im||typeof A._!=='object')throw 0}
   catch{main.innerHTML='<div class="wrap"><h1>Das hat nicht geklappt</h1><p>Die Wörter konnten nicht geladen werden. Prüf, ob alle Dateien hochgeladen sind, und lade die Seite neu.</p></div>';return}
   for(const w of W)BY[w.id]=w;VER=A._;delete A._;for(const k in A)if(k.startsWith('d:'))LINE[k.slice(2)]=1;
-  initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>[...d.turns.map(t=>t.m),...(d.p||[]).map(p=>p[0])]),...U.t.flatMap(t=>t.s.map(v=>v[1].replace(/[[\]|]+/g,' '))),...G.flatMap(g=>[...g.ex,...g.o].map(e=>e[0]).concat(g.f[2],[...g.w,...g.c].map(e=>e[1].replace(/[[\]|]+/g,' ')),g.u.map(e=>e[2].replace(/[[\]|]+/g,' '))).concat(g.g.map(e=>e[0]+e[1]+e[2])))]);
+  initLang(W,[...W.map(w=>w.ex),...Object.keys(LINE),...D.list.flatMap(d=>[...d.turns.map(t=>t.m),...(d.p||[]).map(p=>p[0])]),...[...U.t,{s:U.s}].flatMap(t=>t.s.map(v=>v[1].replace(/[[\]|]+/g,' '))),...G.flatMap(g=>[...g.ex,...g.o].map(e=>e[0]).concat(g.f[2],[...g.w,...g.c].map(e=>e[1].replace(/[[\]|]+/g,' ')),g.u.map(e=>e[2].replace(/[[\]|]+/g,' '))).concat(g.g.map(e=>e[0]+e[1]+e[2])))]);
   T=texte({$,$$,esc,ic,pic,main,norm,formsOf,A,C,clip,play,stop,toast,drawNav,today,save,learnNow,addOwn,ownForm,full,okLv,learned,LV,field,bindKeys,playBtn,yay,nix,W:()=>W,S:()=>S});
   for(const g of [...G,U])Object.assign(HT,g.h);
   GR=grammatik({$,$$,esc,ic,pic,main,norm,formsOf,G,A,BY,play,drawNav,today,save,learned,LV,field,bindKeys,playBtn,check,notes,same,tap:T.tap,mix:T.mix,quiet:T.quiet,judge,fort,yay,nix,err:e=>FH.add(e),pron:pronTask,lvl:cur,hints:p=>(HT[p]||[]).map(h=>h[0]==='='?{id:h,sv:h.slice(1).split('|')[0],de:h.split('|')[1]}:BY[h]).filter(Boolean),can:k=>!!k&&!!(A[k]||laut()||k.startsWith('m:')&&aufn(k.slice(2))),ERSATZ,W:()=>W,S:()=>S});
   FH=fehler({kurz,left:()=>Math.max(1,sentGoal()-sentN()),count:()=>{today().f=(today().f||0)+1;markDay()},$,$$,esc,ic,main,norm,drawNav,save,toast,playBtn,tap:T.tap,GR,dayStart,DAY,azOn,halt:()=>{vStop();stop()},S:()=>S});
   const SP=spiel({$,$$,esc,ic,pic,main,norm,save,BY,U,play,playBtn,yay,nix,learned,senses,full,mix:T.mix,halt:()=>stop(),S:()=>S});
   const NZ=netz({$,$$,esc,ic,main,norm,save,LV,BY,U,play,playBtn,yay,nix,learned,senses,full,mix:T.mix,vor:()=>pack(10).catch(()=>{}),W:()=>W,S:()=>S});
-  UE=uebungen({SP,NZ,$,$$,esc,ic,pic,main,norm,drawNav,save,LV,GR,FH,BY,U,play,playBtn,yay,nix,learned,field,bindKeys,senses,ERSATZ,tap:T.tap,mix:T.mix,ki:()=>aiOn()&&aiLeft()>0,W:()=>W,S:()=>S});
+  UE=uebungen({saetze:vorrat,gezeigt,judge,check,notes,reihe:l=>setTimeout(()=>reihe(l,true),700),can:k=>!!k&&!!(A[k]||laut()||k.startsWith('m:')&&aufn(k.slice(2))),SP,NZ,$,$$,esc,ic,pic,main,norm,drawNav,save,LV,GR,FH,BY,U,play,playBtn,yay,nix,learned,field,bindKeys,senses,ERSATZ,tap:T.tap,mix:T.mix,ki:()=>aiOn()&&aiLeft()>0,W:()=>W,S:()=>S});
   E=einstufung({$,$$,esc,ic,pic,main,norm,dist,G,GR,play,playBtn,drawNav,today,save,toast,LV,FELDER,isNew,full,senses,W:()=>W,S:()=>S,reset:()=>{ses=null}});
-  ownIn();addEventListener('hashchange',route);route();kontoNow();if(cloudOn())cloudNow().then(()=>{if(location.hash.slice(1)==='heute'||!location.hash)home()});
+  ownIn();addEventListener('hashchange',route);
+  // Nach dem Anmelden erst den Lernstand holen, damit die Startseite gleich stimmt.
+  if(frisch){const m=await kontoNow();if(m)toast(m)}else kontoNow().then(()=>{if(!kontoOn())location.reload()});
+  route();if(cloudOn())cloudNow().then(()=>{if(location.hash.slice(1)==='heute'||!location.hash)home()});
   navigator.storage?.persist?.().catch(()=>{});
   // Der Service Worker legt alle Aufnahmen für unterwegs ab. In den Speicher kommen vorab nur Wörter und Beispielsätze.
   for(const n of[1,2,9])await pack(n).catch(()=>{});

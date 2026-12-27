@@ -272,3 +272,15 @@ button.chip{min-height:44px;font-size:15px;color:inherit}
 }
 .web .mid{z-index:1}
 @media(max-width:620px){.web>svg .rel{display:none}.web .mid{padding:14px}.web .pic.hero{margin-bottom:4px}.top h2{font-size:18px;overflow-wrap:anywhere;hyphens:auto}.top .btn.sm{padding:8px 12px;font-size:15px;flex:none}.top{gap:10px}}
+
+/* Anmeldefenster vor der App */
+.tor nav{display:none}.tor main{margin-left:0;padding-bottom:20px}.tor .hero svg{max-height:min(34vh,300px)}.tor .wrap{display:grid;gap:20px;justify-content:center;grid-template-columns:minmax(0,460px)}.tor #k-w .row{margin-top:10px}
+
+/* Kurzen Text übersetzen */
+.rt{color:var(--redt);font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}.rt i{font-style:normal;margin-right:3px;display:inline-block;text-decoration:none}.rt.lk{display:inline-block;width:2.2em;height:1em;vertical-align:-.12em;border-bottom:3px solid var(--redt);background:color-mix(in srgb,var(--redt) 14%,transparent);border-radius:4px 4px 0 0}
+.ut{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:16px}.ut li{background:var(--soft);border-radius:20px;padding:16px 18px;display:grid;gap:10px}.ut li.gut{background:var(--okb)}.ut li>.whs,.ut .whd{font-size:15px}
+.utd{display:flex;gap:10px;font-size:18px;font-weight:600}.utd span{flex:none;color:var(--mut);font-variant-numeric:tabular-nums}
+.uto{display:flex;align-items:center;gap:10px;font-size:19px}.uto>span{flex:1}.uto i{flex:none;display:grid;color:var(--ok)}.uto i svg{width:22px;height:22px;stroke-width:3}
+.utr{font-size:20px;line-height:1.6;overflow-wrap:anywhere}.utf{display:grid;gap:10px}.utf textarea.inp{min-height:56px;resize:none;overflow:hidden;line-height:1.4}#us:empty{display:none}#us{margin:14px 0 0}#uf>.row{margin-top:16px}
+@media(max-width:620px){.ut li{padding:14px;border-radius:18px}.ut{gap:12px}.utf textarea.inp{font-size:18px;padding:12px 14px}}
+.ut .keys button{background:var(--bg)}.q .whs,.q .whd{justify-self:center;text-align:left}

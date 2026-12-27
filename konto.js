@@ -1,7 +1,8 @@
-// Freiwilliges Konto: Anmeldung mit E-Mail und Passwort, der Lernstand liegt bei Google Firebase.
+// Konto: Ohne Anmeldung mit E-Mail und Passwort öffnet sich die App nicht. Der Lernstand liegt bei Google Firebase.
+// Neue Konten legt nur der Betreiber in der Firebase-Konsole an, die App selbst bietet kein Registrieren an.
 // Die Kennungen unten sind öffentlich und kein Geheimnis. Den Schutz übernehmen die Zugriffsregeln: Jeder kommt nur an seinen eigenen Stand.
 // Passwörter speichert die App nie. Zugangsdaten und API-Schlüssel gehören nicht zum gesicherten Lernstand.
-import {mergeState} from './cloud.js?v=46b8cd76';
+import {mergeState} from './cloud.js?v=f622f221';
 const FB={key:'AIzaSyAHclpW07FCQ3vSMNy65UmDbRIw3PXndjo',projekt:'prata-svenska-79f28'};
 const AUTH='https://identitytoolkit.googleapis.com/v1/accounts:',TOKEN='https://securetoken.googleapis.com/v1/token',NAME=`projects/${FB.projekt}/databases/(default)/documents`,DB='https://firestore.googleapis.com/v1/'+NAME;
 const KEY='svenska-konto',VON='svenska-konto-von',STUECK=240000;
@@ -15,10 +16,10 @@ export const von=()=>lies(VON).email||'';
 class Fail extends Error{constructor(m,c){super(m);this.code=c}}
 const OFFLINE='Keine Verbindung. Dein Lernstand bleibt auf dem Gerät und wird später gesichert.';
 async function hol(u,o){let r;try{r=await fetch(u,{cache:'no-store',...o})}catch{throw new Fail(OFFLINE,'netz')}let j=null;try{j=await r.json()}catch{}return{r,j}}
-const TEXT={EMAIL_EXISTS:'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich damit an.',INVALID_EMAIL:'Diese E-Mail-Adresse ist nicht gültig.',MISSING_EMAIL:'Trag deine E-Mail-Adresse ein.',MISSING_PASSWORD:'Trag dein Passwort ein.',
+const TEXT={INVALID_EMAIL:'Diese E-Mail-Adresse ist nicht gültig.',MISSING_EMAIL:'Trag deine E-Mail-Adresse ein.',MISSING_PASSWORD:'Trag dein Passwort ein.',
   INVALID_LOGIN_CREDENTIALS:'E-Mail-Adresse oder Passwort stimmt nicht.',INVALID_PASSWORD:'E-Mail-Adresse oder Passwort stimmt nicht.',EMAIL_NOT_FOUND:'E-Mail-Adresse oder Passwort stimmt nicht.',USER_DISABLED:'Dieses Konto ist gesperrt.',
   WEAK_PASSWORD:'Das Passwort ist zu kurz.',PASSWORD_DOES_NOT_MEET_REQUIREMENTS:'Das Passwort erfüllt die Vorgaben nicht. Nimm ein längeres mit Zahlen und Großbuchstaben.',TOO_MANY_ATTEMPTS_TRY_LATER:'Zu viele Versuche. Warte ein paar Minuten.',
-  OPERATION_NOT_ALLOWED:'Die Anmeldung mit E-Mail und Passwort ist in Firebase noch nicht eingeschaltet.',CONFIGURATION_NOT_FOUND:'Die Anmeldung ist in Firebase noch nicht eingerichtet.',PASSWORD_LOGIN_DISABLED:'Die Anmeldung mit E-Mail und Passwort ist in Firebase noch nicht eingeschaltet.',ADMIN_ONLY_OPERATION:'Neue Konten sind zurzeit nicht möglich.'};
+  OPERATION_NOT_ALLOWED:'Die Anmeldung mit E-Mail und Passwort ist in Firebase noch nicht eingeschaltet.',CONFIGURATION_NOT_FOUND:'Die Anmeldung ist in Firebase noch nicht eingerichtet.',PASSWORD_LOGIN_DISABLED:'Die Anmeldung mit E-Mail und Passwort ist in Firebase noch nicht eingeschaltet.',ADMIN_ONLY_OPERATION:'Das ist in Firebase abgeschaltet.'};
 async function auth(was,body){
   const{r,j}=await hol(AUTH+was+'?key='+FB.key,{method:'POST',headers:{'content-type':'application/json','x-firebase-locale':'de'},body:JSON.stringify(body)});if(r.ok)return j;
   const c=String(j?.error?.message||'').split(/[ :]/)[0];throw new Fail(TEXT[c]||`Das hat nicht geklappt (${c||r.status}).`,c)}
@@ -75,7 +76,7 @@ export const offen=s=>kontoOn()&&summe(text(s))!==K.h;
 export const vergiss=()=>{if(K.uid)setK({rev:'',h:''})};
 
 const rein=(r,email)=>{merkId(r.idToken,r.expiresIn);setK({uid:r.localId,email:r.email||email,rt:r.refreshToken,rev:'',h:'',last:0,err:''});localStorage.setItem(VON,JSON.stringify({uid:r.localId,email:r.email||email}))};
-export async function anmelden(email,password,neu){await laeuft;rein(await auth(neu?'signUp':'signInWithPassword',{email,password,returnSecureToken:true}),email)}
+export async function anmelden(email,password){await laeuft;rein(await auth('signInWithPassword',{email,password,returnSecureToken:true}),email)}
 export const passwortMail=email=>auth('sendOobCode',{requestType:'PASSWORD_RESET',email}).catch(e=>{if(e.code!=='EMAIL_NOT_FOUND')throw e});
 export async function abmelden(){await laeuft;leer()}
 // Löscht erst den Lernstand im Konto, dann das Konto selbst. Auf dem Gerät bleibt alles.
@@ -85,36 +86,35 @@ export async function loeschen(password){
   await auth('delete',{idToken:r.idToken});leer();localStorage.removeItem(VON)}
 
 /* ---------- Abschnitt „Konto“ unter „Mehr“ ---------- */
-let neu=false,mail='';
 const wann=t=>new Date(t).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
 export const kurzText=()=>kontoOn()?K.err?'Noch nicht gesichert':'Angemeldet':'Nicht angemeldet';
 const stand=()=>!K.err?K.last?'Zuletzt gesichert: '+wann(K.last):'Noch nicht gesichert.':K.err+(K.last?' Zuletzt gesichert: '+wann(K.last)+'.':'');
-export const kontoHtml=esc=>kontoOn()?`<p>Angemeldet als <b class="kmail">${esc(K.email)}</b></p><p class="mut" id="k-s" role="status">${esc(stand())}</p>
+export const kontoHtml=esc=>`<p>Angemeldet als <b class="kmail">${esc(K.email)}</b></p><p class="mut" id="k-s" role="status">${esc(stand())}</p>
   <p class="mut">Dein Lernstand wird von selbst gesichert, sobald du Internet hast. Melde dich auf einem anderen Gerät mit derselben Adresse an, dann lernst du dort weiter. API-Schlüssel und Einstellungen bleiben auf diesem Gerät.</p>
   <div class="row"><button class="btn" id="k-go">Jetzt sichern</button><button class="btn line" id="k-ab">Abmelden</button></div>
-  <details class="cl" id="k-d"><summary>Konto löschen</summary><p class="mut">Löscht das Konto und den dort gespeicherten Lernstand endgültig. Auf diesem Gerät bleibt dein Lernstand erhalten.</p>
-  <form id="k-lf" class="kf"><input type="email" autocomplete="username" value="${esc(K.email)}" hidden readonly><label>Passwort zur Bestätigung<input id="k-lp" type="password" autocomplete="current-password" required></label><button class="btn line">Konto endgültig löschen</button></form></details>`
- :`<p class="mut">Freiwillig und kostenlos. Mit einem Konto geht dein Lernstand nicht verloren und du kannst auf mehreren Geräten lernen. Ohne Konto funktioniert alles wie bisher.</p>
-  ${K.err?`<p class="note">${esc(K.err)}</p>`:''}<div class="row" role="group" aria-label="Konto"><button class="btn line sm" data-kn="" aria-pressed="${!neu}">Anmelden</button><button class="btn line sm" data-kn="1" aria-pressed="${neu}">Neues Konto</button></div>
-  <form id="k-f" class="kf"><label>E-Mail-Adresse<input id="k-m" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required value="${esc(mail||K.email||von())}"></label>
-  <label>Passwort${neu?'<small>Mindestens 8 Zeichen</small>':''}<input id="k-p" type="password" autocomplete="${neu?'new-password':'current-password'}" required ${neu?'minlength="8"':''}></label>
+  <details class="cl" id="k-d"><summary>Konto löschen</summary><p class="mut"><b>Danach kommst du nicht mehr in die App</b>, bis in Firebase ein neues Konto für dich angelegt ist. Das Konto und der dort gespeicherte Lernstand sind endgültig weg, auf diesem Gerät bleibt eine Kopie.</p>
+  <form id="k-lf" class="kf"><input type="email" autocomplete="username" value="${esc(K.email)}" hidden readonly><label>Passwort zur Bestätigung<input id="k-lp" type="password" autocomplete="current-password" required></label><button class="btn line">Konto endgültig löschen</button></form></details>`;
+// Anmeldefenster vor der App
+export const torHtml=esc=>`${K.err&&K.email?`<p class="note">${esc(K.err)}</p>`:''}<form id="k-f" class="kf"><label>E-Mail-Adresse<input id="k-m" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required value="${esc(K.email||von())}"></label>
+  <label>Passwort<input id="k-p" type="password" autocomplete="current-password" required></label>
   <div id="k-w" class="note" hidden><p>Auf diesem Gerät liegt der Lernstand von <b class="kmail">${esc(von())}</b>. Was soll damit passieren?</p><div class="row"><button type="button" class="btn line" data-kw="mit">In dieses Konto übernehmen</button><button type="button" class="btn line" data-kw="weg">Von diesem Gerät entfernen</button></div></div>
-  <p id="k-s" role="status"></p><div class="row"><button class="btn" id="k-go">${neu?'Konto erstellen':'Anmelden'}</button>${neu?'':'<button type="button" class="btn line" id="k-v">Passwort vergessen</button>'}</div></form>
-  <p class="mut">${neu?'Mit dem Konto speichert Google Firebase deine E-Mail-Adresse, dein Passwort (verschlüsselt) und deinen Lernstand, auch deine eigenen Wörter mit Bildern. Du kannst das Konto hier jederzeit löschen.':'Der Lernstand auf diesem Gerät bleibt beim Anmelden erhalten und wird mit dem im Konto zusammengeführt.'}</p>`;
-// sync: abgleichen und Fehlertext liefern. leeren: Lernstand auf diesem Gerät entfernen. hat: Gibt es hier schon einen? neuZeichnen: Seite „Mehr“.
-export function bindKonto({$,$$,toast,sync,leeren,hat,zeichne}){
-  const sag=m=>{const o=$('#k-s');if(o)o.textContent=m},halt=an=>$$('#k-f button,#k-lf button,#k-go,#k-ab').forEach(b=>b.disabled=an),zeig=m=>{zeichne();if(m)toast(m)};
-  $$('[data-kn]').forEach(b=>b.onclick=()=>{mail=$('#k-m').value;neu=!!b.dataset.kn;zeichne()});
-  if(!kontoOn()){
-    const los=async wahl=>{const e=$('#k-m').value.trim(),p=$('#k-p').value;
-      if(neu&&p.length<8)return sag('Das Passwort braucht mindestens 8 Zeichen.');
-      if(!wahl&&von()&&von().toLowerCase()!==e.toLowerCase()&&hat()){$('#k-w').hidden=false;return}
-      halt(true);sag(neu?'Das Konto wird erstellt …':'Du wirst angemeldet …');
-      try{await anmelden(e,p,neu)}catch(x){halt(false);if(x.code==='EMAIL_EXISTS'){mail=e;neu=false;zeichne()}return sag(x.message)}
-      if(wahl==='weg')leeren();const w=neu;neu=false;mail='';sag('Dein Lernstand wird abgeglichen …');const m=await sync();zeig(m||(w?'Dein Konto ist angelegt und dein Lernstand gesichert.':'Du bist angemeldet, dein Lernstand ist da.'))};
-    $('#k-f').onsubmit=e=>{e.preventDefault();los()};$$('[data-kw]').forEach(b=>b.onclick=()=>los(b.dataset.kw));$('#k-m').oninput=()=>$('#k-w').hidden=true;
-    $('#k-v')?.addEventListener('click',async()=>{const e=$('#k-m').value.trim();if(!e)return sag('Trag oben zuerst deine E-Mail-Adresse ein.');halt(true);try{await passwortMail(e);sag('Falls es zu dieser Adresse ein Konto gibt, kommt gleich eine E-Mail mit einem Link für ein neues Passwort. Schau auch im Spam-Ordner nach.')}catch(x){sag(x.message)}halt(false)});return}
-  $('#k-go').onclick=async()=>{halt(true);sag('Wird gesichert …');const m=await sync();zeig(m||'Der Lernstand ist gesichert.')};
-  $('#k-ab').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){halt(true);sag('Wird noch gesichert …');const m=await sync();halt(false);if(m&&kontoOn()){b.dataset.sure=1;b.textContent='Trotzdem abmelden';return sag(m+' Die letzten Änderungen sind noch nicht im Konto.')}}await abmelden();zeig('Du bist abgemeldet. Der Lernstand bleibt auf diesem Gerät.')};
-  $('#k-lf').onsubmit=async e=>{e.preventDefault();halt(true);sag('Das Konto wird gelöscht …');try{await loeschen($('#k-lp').value);zeig('Das Konto ist gelöscht. Dein Lernstand liegt jetzt nur noch auf diesem Gerät.')}catch(x){halt(false);sag(x.message);toast(x.message)}};
+  <p id="k-s" role="status"></p><div class="row"><button class="btn" id="k-go">Anmelden</button><button type="button" class="btn line" id="k-v">Passwort vergessen</button></div></form>
+  <p class="mut">Diese App ist privat. Neue Konten kann man hier nicht anlegen.</p>`;
+const sagen=$=>m=>{const o=$('#k-s');if(o)o.textContent=m},sperre=$$=>an=>$$('#k-f button,#k-lf button,#k-go,#k-ab').forEach(b=>b.disabled=an);
+// hat: Liegt hier schon ein Lernstand? leeren: ihn entfernen. fertig: Die App darf starten.
+export function bindTor({$,$$,hat,leeren,fertig}){
+  const sag=sagen($),halt=sperre($$),grund=x=>x.code==='netz'?'Zum Anmelden brauchst du Internet.':x.message;
+  const los=async wahl=>{const e=$('#k-m').value.trim(),p=$('#k-p').value;
+    if(!wahl&&von()&&von().toLowerCase()!==e.toLowerCase()&&hat()){$('#k-w').hidden=false;return}
+    halt(true);sag('Du wirst angemeldet …');
+    try{await anmelden(e,p)}catch(x){halt(false);return sag(grund(x))}
+    if(wahl==='weg')leeren();fertig()};
+  $('#k-f').onsubmit=e=>{e.preventDefault();los()};$$('[data-kw]').forEach(b=>b.onclick=()=>los(b.dataset.kw));$('#k-m').oninput=()=>$('#k-w').hidden=true;
+  $('#k-v').onclick=async()=>{const e=$('#k-m').value.trim();if(!e)return sag('Trag oben zuerst deine E-Mail-Adresse ein.');halt(true);try{await passwortMail(e);sag('Falls es zu dieser Adresse ein Konto gibt, kommt gleich eine E-Mail mit einem Link für ein neues Passwort. Schau auch im Spam-Ordner nach.')}catch(x){sag(grund(x))}halt(false)}}
+// sync: abgleichen und Fehlertext liefern. raus: zurück zum Anmeldefenster. zeichne: Seite „Mehr“.
+export function bindKonto({$,$$,toast,sync,raus,zeichne}){
+  const sag=sagen($),halt=sperre($$),zeig=m=>{zeichne();if(m)toast(m)};
+  $('#k-go').onclick=async()=>{halt(true);sag('Wird gesichert …');const m=await sync();kontoOn()?zeig(m||'Der Lernstand ist gesichert.'):raus()};
+  $('#k-ab').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.sure){halt(true);sag('Wird noch gesichert …');const m=await sync();halt(false);if(m&&kontoOn()){b.dataset.sure=1;b.textContent='Trotzdem abmelden';return sag(m+' Die letzten Änderungen sind noch nicht im Konto.')}}await abmelden();raus()};
+  $('#k-lf').onsubmit=async e=>{e.preventDefault();halt(true);sag('Das Konto wird gelöscht …');try{await loeschen($('#k-lp').value);raus()}catch(x){halt(false);sag(x.message);toast(x.message)}};
 }

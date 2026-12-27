@@ -1,6 +1,6 @@
 # Schwedisch lernen
 
-Eine Web-App zum Schwedischlernen für iPad und Handy: Wortnetz mit Synonymen, Antonymen, Beispielsätzen und Bildern, Wiederholung im richtigen Abstand in beide Richtungen, Schreiben mit dem Apple Pencil, Hörstücke, Lesetexte, eine kleine Grammatiklektion am Tag und ein tägliches Gespräch mit dem Roboter Pelle. Läuft auf Wunsch ohne Konto, nach dem ersten Öffnen auch ohne Internet.
+Eine Web-App zum Schwedischlernen für iPad und Handy: Wortnetz mit Synonymen, Antonymen, Beispielsätzen und Bildern, Wiederholung im richtigen Abstand in beide Richtungen, Schreiben mit dem Apple Pencil, Hörstücke, Lesetexte, eine kleine Grammatiklektion am Tag und ein tägliches Gespräch mit dem Roboter Pelle. Öffnet sich nur nach einer Anmeldung, danach auch ohne Internet.
 
 ## Auf GitHub veröffentlichen
 
@@ -49,7 +49,11 @@ Das Fehlerheft steht auf der Startseite **Heute** unter den drei Tagesschritten.
 
 ## Üben
 
-Auf der Seite **Üben** steht alles, was freiwillig ist: das Bilderspiel (nur mit Wörtern, die beim Lernen schon dran waren), gemischte Wiederholung der Grammatik, 17 kurze Texte zum Übersetzen, die Vergangenheitsformen von über 300 Verben und das Wortnetz. Im **Wortnetz** steht ein Wort in der Mitte, dazu sortiert man Kärtchen in vier Felder: Formen, Wortpartner, Synonyme und Gegenteile. Einige Kärtchen gehören nicht dazu. Zuerst kommen deine gelernten Wörter, was falsch war, kommt früher wieder. Eine Aufgabe zählt als sicher, wenn sie zweimal hintereinander richtig war. Die Inhalte stehen in `uebungen.json` und im Wortschatz.
+Auf der Seite **Üben** steht alles, was freiwillig ist: das Bilderspiel (nur mit Wörtern, die beim Lernen schon dran waren), gemischte Wiederholung der Grammatik, 327 einzelne Sätze und 28 kurze Texte zum Übersetzen, die Vergangenheitsformen von über 300 Verben und das Wortnetz. Im **Wortnetz** steht ein Wort in der Mitte, dazu sortiert man Kärtchen in vier Felder: Formen, Wortpartner, Synonyme und Gegenteile. Einige Kärtchen gehören nicht dazu. Zuerst kommen deine gelernten Wörter, was falsch war, kommt früher wieder. Eine Aufgabe zählt als sicher, wenn sie zweimal hintereinander richtig war. Die Inhalte stehen in `uebungen.json` und im Wortschatz.
+
+Unter **Heute** beim Schreiben ganzer Sätze und unter **Sätze übersetzen** kommen zuerst Sätze, die noch nie dran waren. Neue Wörter stehen dabei.
+
+Einen **kurzen Text** übersetzt man erst ganz. Danach wird rot markiert, was falsch ist, was fehlt oder an der falschen Stelle steht, ohne die Lösung zu verraten. Man kann beliebig oft verbessern und neu markieren lassen. **Prüfen** erklärt, was dann noch falsch ist. Ohne KI ist rot, was von den hinterlegten Lösungen abweicht.
 
 ## Auf dem Handy
 
@@ -68,9 +72,9 @@ Jeden Tag schlägt die App ein anderes Hörstück und einen anderen Text vor. Be
 
 Beim Sprechen mit Pelle steht danach unter jedem Satz eine Bewertung für jedes Wort. Die Aufnahmen gehen dafür an Microsoft. **Auch dieser Schlüssel gehört nie in dieses Repository.**
 
-## Konto (freiwillig)
+## Anmeldung und Konto
 
-Unter **Mehr**, **Konto** legt man mit E-Mail-Adresse und Passwort ein Konto an. Danach sichert die App den Lernstand von selbst und führt mehrere Geräte zusammen: Für jedes Wort und jede Lektion gilt der neuere Stand. API-Schlüssel und Einstellungen gehen nie ins Konto. Ohne Konto und ohne Internet läuft die App wie bisher.
+Die App öffnet sich nur nach einer Anmeldung mit E-Mail-Adresse und Passwort, einmal pro Gerät. Danach sichert sie den Lernstand von selbst und führt mehrere Geräte zusammen: Für jedes Wort und jede Lektion gilt der neuere Stand. API-Schlüssel und Einstellungen gehen nie ins Konto. Angemeldete Geräte funktionieren auch ohne Internet.
 
 Dahinter steht das Firebase-Projekt `prata-svenska-79f28` im kostenlosen Tarif *Spark*. Einmalig nötig in der [Firebase-Konsole](https://console.firebase.google.com/):
 
@@ -91,7 +95,11 @@ service cloud.firestore {
 
 Die Kennungen in `konto.js` sind öffentlich und kein Geheimnis, auch wenn GitHub sie als „Google API Key“ meldet. Den Schutz übernehmen die Regeln. Geheim wäre nur eine Datei von der Seite *Service accounts*, sie wird nicht gebraucht und gehört nie hierher.
 
-Soll sich sonst niemand registrieren können: nach dem Anlegen des eigenen Kontos unter **Authentication**, **Settings**, **User actions** die Option *Enable create (sign-up)* ausschalten. Nutzen auch andere die App mit Konto, gehört eine Datenschutzerklärung dazu, denn dann werden ihre E-Mail-Adressen und Lernstände bei Google gespeichert.
+**Registrieren abschalten.** Unter **Authentication**, **Settings**, **User actions** die Option *Enable create (sign-up)* ausschalten. Ohne diesen Schritt können sich Fachkundige über Firebase selbst ein Konto anlegen.
+
+**Jemanden hereinlassen.** Unter **Authentication**, **Users**, **Add user** E-Mail-Adresse und ein vorläufiges Passwort eintragen. Mit *Passwort vergessen* im Anmeldefenster setzt die Person ihr eigenes. **Zugang entziehen:** dort das Konto deaktivieren oder löschen. Das Gerät wird beim nächsten Start mit Internet abgemeldet. Nutzen auch andere die App, gehört eine Datenschutzerklärung dazu, denn dann werden ihre E-Mail-Adressen und Lernstände bei Google gespeichert.
+
+**Grenze des Schutzes.** Die Anmeldung schützt die App und die Lernstände, nicht die Dateien in diesem öffentlichen Repository. Hierher gehört deshalb nie etwas Geheimes oder Persönliches.
 
 ## Fortschritt sichern
 
@@ -138,12 +146,12 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `bild.js`, `images.json` | Bilder zu den Wörtern |
 | `lang.js` | Prüfung schwedischer Sätze ohne KI |
 | `srs.js` | Wiederholungsabstände: Leicht in 2, dann 4, 8, 16 Tagen und so weiter, Mittel morgen, Schwer gleich noch mal |
-| `konto.js` | Freiwilliges Konto bei Google Firebase |
+| `konto.js` | Anmeldung und Konto bei Google Firebase |
 | `cloud.js` | Freiwillige Sicherung in ein privates Repository |
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
 | `aussprache.js`, `speech-sdk.js` | Zusatzfunktion Aussprache mit dem Speech SDK von Microsoft, nur mit eigenem Schlüssel |
 | `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
-| `audio-1.bin` bis `audio-10.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
+| `audio-1.bin` bis `audio-11.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline-Betrieb und Home-Bildschirm |
 
 ## Quellen

@@ -153,5 +153,5 @@ export function grammatik(x){
   }
   // Für die Übungsseite: wie viele Lektionen geschafft sind, was wackelt und wie viel davon sicher sitzt
   const stand=()=>{const l=G.filter(g=>known(g.id)),f=l.filter(g=>(S().gr[g.id]?.e??0)>=.7).length;return{n:l.length,w:shaky().map(g=>g.t),p:l.length?Math.floor(f/l.length*100):0}};
-  return{stand,misch:()=>run(null,'mix'),session:X=>run(null,'fh',X),view,daily,tasks,variants,flat,good,B,nr,home:()=>{open=null}};
+  return{stand,misch:()=>run(null,'mix'),session:X=>run(null,'fh',X),view,daily,tasks,variants,flat,hints,missing,good,B,nr,home:()=>{open=null}};
 }
