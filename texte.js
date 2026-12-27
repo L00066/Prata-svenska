@@ -39,7 +39,7 @@ export function texte(x){
 
   /* Abspielgerät */
   const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-  const deck=()=>`<div class="deck"><button class="ic play" id="dp" aria-label="Abspielen">${ic('play')}</button><div class="dk"><input type="range" id="ds" min="0" max="100" step="0.1" value="0" aria-label="Stelle im Audio"><div class="row"><button class="btn line sm" id="db">5 Sekunden zurück</button><button class="btn line sm" id="dl" aria-pressed="false">Langsam</button><span class="mut" id="dt"></span></div></div></div>`;
+  const deck=()=>`<div class="deck"><button class="ic play" id="dp" aria-label="Abspielen">${ic('play')}</button><div class="dk"><input type="range" id="ds" min="0" max="100" step="0.1" value="0" aria-label="Stelle im Audio"><div class="row"><button class="btn line sm" id="db">5 Sekunden zurück</button><button class="btn line sm" id="dl" aria-pressed="false">Langsamer</button><span class="mut" id="dt"></span></div></div></div>`;
   let dk=null;
   async function bindDeck(k,mark,heard){
     const me=dk={a:new Audio()},a=me.a;a.preload='auto';a.preservesPitch=true;let slow=false;
@@ -48,9 +48,9 @@ export function texte(x){
       if(mark){const o=A[k][3];let n=-1;if(!a.paused)for(let i=0;i<o.length;i+=2)if(a.currentTime>=o[i]/6000-.05)n=i/2;mark(n)}};
     for(const e of['timeupdate','play','pause','ended'])a.addEventListener(e,ui);
     a.addEventListener('ended',()=>heard?.());
-    $('#dp').onclick=()=>{stop();if(a.paused){a.playbackRate=slow?.75:1;a.play().catch(()=>toast('Das Audio konnte nicht abgespielt werden.'))}else a.pause()};
+    $('#dp').onclick=()=>{stop();if(a.paused){a.playbackRate=slow?.72:1;a.play().catch(()=>toast('Das Audio konnte nicht abgespielt werden.'))}else a.pause()};
     $('#ds').oninput=e=>{a.currentTime=e.target.value/100*dur()};$('#db').onclick=()=>{a.currentTime=Math.max(0,a.currentTime-5)};
-    $('#dl').onclick=e=>{slow=!slow;a.playbackRate=slow?.75:1;e.target.setAttribute('aria-pressed',slow)};ui();
+    $('#dl').onclick=e=>{slow=!slow;a.playbackRate=slow?.72:1;e.target.setAttribute('aria-pressed',slow)};ui();
   }
   function quiet(){if(dk){dk.a?.pause();if(dk.url)URL.revokeObjectURL(dk.url);dk=null}closeSheet()}
 

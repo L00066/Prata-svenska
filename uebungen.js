@@ -21,11 +21,12 @@ export function uebungen(x){
   const bindWahl=neu=>$$('[data-w]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.w.split(':');wahl[k]=k==='alle'?v==='true':v;neu()});
 
   function view(sub){
-    drawNav('ueben');if(sub==='mix')return misch();if(sub==='text')return texte();if(sub==='verben')return verben();if(sub==='paare')return paare();
+    drawNav('ueben');if(sub==='bilder')return x.SP.start();if(sub==='mix')return misch();if(sub==='text')return texte();if(sub==='verben')return verben();if(sub==='paare')return paare();
     if(sub?.startsWith('text-')){const t=U.t.find(t=>'text-'+t.id===decodeURIComponent(sub));if(t)return text(t)}
     const m=GR.stand(),td=U.t.filter(gut).length,vd=VT.filter(v=>sicher('v:'+v[0])).length,pd=WP.filter(p=>sicher(p[1]+':'+p[0])).length,f=FH.due().length;
     const karte=(im,t,p,bar,h,b,aus)=>`<div class="feat two ueb">${pic(im)}<div><h3>${t}</h3><p class="mut">${p}</p>${bar==null?'':balken(bar)}</div>${aus?'':`<a class="btn ${b==='Ansehen'||b==='Öffnen'?'line':''}" href="${h}">${b}</a>`}</div>`;
     main.innerHTML=`<div class="wrap"><h1>Üben</h1><p class="mut" style="margin-top:6px">Alles hier ist freiwillig. Such dir aus, worauf du Lust hast.</p>
+    ${karte('🎯','Bilderspiel',`Ein Wort, sechs Bilder: Tippe auf das richtige und sammle Punkte.${x.SP.rek('zeit')?` Dein Rekord: ${x.SP.rek('zeit')} Punkte in 60 Sekunden.`:''}`,null,'#ueben/bilder','Spielen')}
     ${karte('🔁','Gemischte Wiederholung',m.n>=2?`Acht ganze Sätze aus allem, was du in der Grammatik schon kannst.${m.w.length?` Noch unsicher: ${m.w.map(esc).join(', ')}.`:''}`:'Acht ganze Sätze aus deinen Grammatiklektionen. Geht los, sobald du zwei Lektionen geschafft hast.',m.n>=2?m.p:null,'#ueben/mix','Üben',m.n<2)}
     ${karte('📝','Kurzen Text übersetzen',`Vier Sätze vom Deutschen ins Schwedische. ${td} von ${U.t.length} Texten geschafft.`,pz(td,U.t.length),'#ueben/text','Text wählen')}
     ${karte('⏳','Vergangenheit bilden',`Wie wird aus „äta“ åt und ätit? ${vd} von ${VT.length} Verben sitzen.`,pz(vd,VT.length),'#ueben/verben','Üben')}
@@ -68,7 +69,7 @@ export function uebungen(x){
   const ZUSATZ={m:' Doppeltes m oder n wird vor der Endung einfach.',d:' Nach nd fällt ein d weg.',t:' Das t vom Wortstamm verschmilzt mit dem -t.',j:' Das j fällt weg.',dd:' Aus d und -t wird tt.'};
   // Zweite, ebenso richtige Formen
   const AUCH={'lägga':{pt:['lade']},'lägga sig':{pt:['la sig']},'säga':{pt:['sade']},'ge':{su:['givit']},'ge upp':{su:['givit upp']},'dammsuga':{pt:['dammsugade'],su:['dammsugat']},'växa':{su:['växt']}};
-  const DET=new Set(['finnas','regna','snöa','blåsa','hända','kosta','skina','brinna','betyda','fungera','smaka','gälla','lukta','avgå','ankomma']);
+  const DET=new Set(['finnas','regna','snöa','blåsa','hända','kosta','skina','brinna','betyda','fungera','smaka','gälla','lukta','kännas','bero på','räcka','gå sönder','avgå','ankomma']);
   const verb=id=>{const w=BY[id],[pr,pt,su]=w.f.split(',').map(v=>v.trim());return{w,sv:w.sv,pr,pt,su,p:DET.has(id)?'det':'jag'}};
   const mig=(t,p)=>p==='jag'?t.replace(/ sig\b/,' mig'):t;
   // Bei „lära sig“ oder „tycka om“ genügt das Verb allein.

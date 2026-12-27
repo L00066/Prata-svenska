@@ -49,7 +49,7 @@ Das Fehlerheft steht auf der Startseite **Heute** unter den drei Tagesschritten.
 
 ## Üben
 
-Auf der Seite **Üben** steht alles, was freiwillig ist: gemischte Wiederholung der Grammatik, 17 kurze Texte zum Übersetzen, die Vergangenheitsformen von über 300 Verben sowie Synonyme und Gegenteile. Zuerst kommen deine gelernten Wörter, was falsch war, kommt früher wieder. Eine Aufgabe zählt als sicher, wenn sie zweimal hintereinander richtig war. Die Inhalte stehen in `uebungen.json` und im Wortschatz.
+Auf der Seite **Üben** steht alles, was freiwillig ist: das Bilderspiel (nur mit Wörtern, die beim Lernen schon dran waren), gemischte Wiederholung der Grammatik, 17 kurze Texte zum Übersetzen, die Vergangenheitsformen von über 300 Verben sowie Synonyme und Gegenteile. Zuerst kommen deine gelernten Wörter, was falsch war, kommt früher wieder. Eine Aufgabe zählt als sicher, wenn sie zweimal hintereinander richtig war. Die Inhalte stehen in `uebungen.json` und im Wortschatz.
 
 ## Hören und Lesen
 
@@ -75,11 +75,19 @@ Freiwillig geht es auch automatisch. Dafür braucht es ein **zweites, privates**
 1. In der App unter **Mehr** zur Sicherheit eine Sicherung speichern.
 2. Im Repository der App **Add file**, **Upload files** antippen und alle Dateien aus dem entpackten Ordner auswählen. Gleichnamige Dateien werden ersetzt, gelöscht werden muss nichts.
 3. Warten, bis alle Dateien geladen sind, dann **Commit changes**.
-4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 75 MB).
+4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 76 MB).
+
+## Wortschatz und Niveaus
+
+Der Wortschatz umfasst 1970 Wörter: 886 für A1, 810 für A2 und 274 für B1. Grundlage der Einteilung ist das Raster zur Selbstbeurteilung des Gemeinsamen Europäischen Referenzrahmens. A1: ich selbst, Familie, Wohnen, konkrete Dinge um mich herum, Formulare, Schilder, Postkarten. A2: Einkaufen, Arbeit und Ausbildung, nähere Umgebung, Gesundheit, Fahrpläne und Speisekarten, kurze Mitteilungen, Vergangenes. Das Raster enthält keine Wortliste, die Zuordnung der einzelnen Wörter wurde für diese App getroffen.
 
 ## Eigene Anpassungen am Wortschatz
 
 Eigene Wörter gibt man am einfachsten in der App ein: **Wörter**, **Eigenes Wort**. Sie liegen auf dem iPad und in den Sicherungen, nicht in diesem Repository.
+
+## Sprechtempo
+
+Hörstücke und Lesetexte sind in natürlichem Tempo aufgenommen, A1 etwas ruhiger als B1. Mit **Langsamer** laufen sie langsamer. Einzelne Sätze spielt die App mit 1,15-fachem Tempo ab (`tempo` in `app.js`).
 
 ## Welche Version läuft?
 
@@ -104,7 +112,7 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
 | `aussprache.js`, `speech-sdk.js` | Zusatzfunktion Aussprache mit dem Speech SDK von Microsoft, nur mit eigenem Schlüssel |
 | `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
-| `audio-1.bin` bis `audio-8.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
+| `audio-1.bin` bis `audio-9.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline-Betrieb und Home-Bildschirm |
 
 ## Quellen
