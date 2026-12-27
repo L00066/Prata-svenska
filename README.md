@@ -1,6 +1,6 @@
 # Schwedisch lernen
 
-Eine Web-App zum Schwedischlernen für das iPad: Wortnetz mit Synonymen, Antonymen, Beispielsätzen und Bildern, Wiederholung im richtigen Abstand in beide Richtungen, Schreiben mit dem Apple Pencil, Hörstücke, Lesetexte, eine kleine Grammatiklektion am Tag und ein tägliches Gespräch mit dem Roboter Pelle. Läuft ohne Server und ohne Konto, nach dem ersten Öffnen auch ohne Internet.
+Eine Web-App zum Schwedischlernen für iPad und Handy: Wortnetz mit Synonymen, Antonymen, Beispielsätzen und Bildern, Wiederholung im richtigen Abstand in beide Richtungen, Schreiben mit dem Apple Pencil, Hörstücke, Lesetexte, eine kleine Grammatiklektion am Tag und ein tägliches Gespräch mit dem Roboter Pelle. Läuft auf Wunsch ohne Konto, nach dem ersten Öffnen auch ohne Internet.
 
 ## Auf GitHub veröffentlichen
 
@@ -49,7 +49,11 @@ Das Fehlerheft steht auf der Startseite **Heute** unter den drei Tagesschritten.
 
 ## Üben
 
-Auf der Seite **Üben** steht alles, was freiwillig ist: das Bilderspiel (nur mit Wörtern, die beim Lernen schon dran waren), gemischte Wiederholung der Grammatik, 17 kurze Texte zum Übersetzen, die Vergangenheitsformen von über 300 Verben sowie Synonyme und Gegenteile. Zuerst kommen deine gelernten Wörter, was falsch war, kommt früher wieder. Eine Aufgabe zählt als sicher, wenn sie zweimal hintereinander richtig war. Die Inhalte stehen in `uebungen.json` und im Wortschatz.
+Auf der Seite **Üben** steht alles, was freiwillig ist: das Bilderspiel (nur mit Wörtern, die beim Lernen schon dran waren), gemischte Wiederholung der Grammatik, 17 kurze Texte zum Übersetzen, die Vergangenheitsformen von über 300 Verben und das Wortnetz. Im **Wortnetz** steht ein Wort in der Mitte, dazu sortiert man Kärtchen in vier Felder: Formen, Wortpartner, Synonyme und Gegenteile. Einige Kärtchen gehören nicht dazu. Zuerst kommen deine gelernten Wörter, was falsch war, kommt früher wieder. Eine Aufgabe zählt als sicher, wenn sie zweimal hintereinander richtig war. Die Inhalte stehen in `uebungen.json` und im Wortschatz.
+
+## Auf dem Handy
+
+Die App passt sich von selbst an den Bildschirm an, im Hoch- und Querformat. Auf schmalen Bildschirmen stehen unten vier Seiten, **Üben**, **Hören**, **Lesen** und **Mehr** liegen im **Menü**. Auf dem iPhone in Safari **Teilen**, **Zum Home-Bildschirm**, auf Android im Browsermenü **App installieren**. Mit einem Konto ist der Lernstand auf beiden Geräten derselbe.
 
 ## Hören und Lesen
 
@@ -64,6 +68,31 @@ Jeden Tag schlägt die App ein anderes Hörstück und einen anderen Text vor. Be
 
 Beim Sprechen mit Pelle steht danach unter jedem Satz eine Bewertung für jedes Wort. Die Aufnahmen gehen dafür an Microsoft. **Auch dieser Schlüssel gehört nie in dieses Repository.**
 
+## Konto (freiwillig)
+
+Unter **Mehr**, **Konto** legt man mit E-Mail-Adresse und Passwort ein Konto an. Danach sichert die App den Lernstand von selbst und führt mehrere Geräte zusammen: Für jedes Wort und jede Lektion gilt der neuere Stand. API-Schlüssel und Einstellungen gehen nie ins Konto. Ohne Konto und ohne Internet läuft die App wie bisher.
+
+Dahinter steht das Firebase-Projekt `prata-svenska-79f28` im kostenlosen Tarif *Spark*. Einmalig nötig in der [Firebase-Konsole](https://console.firebase.google.com/):
+
+1. **Security**, **Authentication**, **Sign-in method**: *Email/Password* einschalten.
+2. **Databases & Storage**, **Firestore**: Datenbank `(default)` anlegen, Standort Frankfurt (`europe-west3`), *Production mode*.
+3. In Firestore unter **Rules** diese Zugriffsregeln einfügen und veröffentlichen. Ohne sie wird nichts gespeichert:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /staende/{uid}/{rest=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+Die Kennungen in `konto.js` sind öffentlich und kein Geheimnis, auch wenn GitHub sie als „Google API Key“ meldet. Den Schutz übernehmen die Regeln. Geheim wäre nur eine Datei von der Seite *Service accounts*, sie wird nicht gebraucht und gehört nie hierher.
+
+Soll sich sonst niemand registrieren können: nach dem Anlegen des eigenen Kontos unter **Authentication**, **Settings**, **User actions** die Option *Enable create (sign-up)* ausschalten. Nutzen auch andere die App mit Konto, gehört eine Datenschutzerklärung dazu, denn dann werden ihre E-Mail-Adressen und Lernstände bei Google gespeichert.
+
 ## Fortschritt sichern
 
 Unter **Mehr** lässt sich jederzeit eine Sicherungsdatei speichern und wieder laden. API-Schlüssel sind darin nie enthalten.
@@ -75,7 +104,7 @@ Freiwillig geht es auch automatisch. Dafür braucht es ein **zweites, privates**
 1. In der App unter **Mehr** zur Sicherheit eine Sicherung speichern.
 2. Im Repository der App **Add file**, **Upload files** antippen und alle Dateien aus dem entpackten Ordner auswählen. Gleichnamige Dateien werden ersetzt, gelöscht werden muss nichts.
 3. Warten, bis alle Dateien geladen sind, dann **Commit changes**.
-4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 76 MB).
+4. Nach ein bis zwei Minuten die App auf dem iPad mit Internet öffnen, einmal ganz schließen und wieder öffnen. Der Lernstand bleibt erhalten. Einige Minuten online bleiben, bis neue Aufnahmen für den Offline-Betrieb geladen sind (beim ersten Mal rund 91 MB).
 
 ## Wortschatz und Niveaus
 
@@ -100,6 +129,7 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `index.html`, `app.css`, `app.js` | Oberfläche und Ablauf |
 | `texte.js` | Hören und Lesen |
 | `grammatik.js`, `grammatik.json` | Tägliche Grammatiklektion |
+| `netz.js` | Übung Wortnetz |
 | `fehler.js` | Fehlerheft |
 | `wichtel.js` | Tomte bei richtigen Antworten: tanzt, macht Purzelbäume oder fährt Auto und Fahrrad, bei Fehlern schüttelt er den Kopf, unter **Mehr** abschaltbar |
 | `felder.js` | Themenfelder der Wörteransicht |
@@ -108,11 +138,12 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `bild.js`, `images.json` | Bilder zu den Wörtern |
 | `lang.js` | Prüfung schwedischer Sätze ohne KI |
 | `srs.js` | Wiederholungsabstände: Leicht in 2, dann 4, 8, 16 Tagen und so weiter, Mittel morgen, Schwer gleich noch mal |
+| `konto.js` | Freiwilliges Konto bei Google Firebase |
 | `cloud.js` | Freiwillige Sicherung in ein privates Repository |
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
 | `aussprache.js`, `speech-sdk.js` | Zusatzfunktion Aussprache mit dem Speech SDK von Microsoft, nur mit eigenem Schlüssel |
 | `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
-| `audio-1.bin` bis `audio-9.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
+| `audio-1.bin` bis `audio-10.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline-Betrieb und Home-Bildschirm |
 
 ## Quellen
