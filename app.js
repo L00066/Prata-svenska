@@ -1,20 +1,21 @@
-import {uebungen} from './uebungen.js?v=6524cb7a';
-import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=6524cb7a';
-import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=6524cb7a';
-import {setImages,pic} from './bild.js?v=6524cb7a';
-import {penHtml,bindPen} from './pen.js?v=6524cb7a';
-import {texte} from './texte.js?v=6524cb7a';
-import {FELDER} from './felder.js?v=6524cb7a';
-import {einstufung} from './einstufung.js?v=6524cb7a';
-import {grammatik} from './grammatik.js?v=6524cb7a';
-import {fehler} from './fehler.js?v=6524cb7a';
-import {jubel,nej,da} from './wichtel.js?v=6524cb7a';
-import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=6524cb7a';
+import {uebungen} from './uebungen.js?v=8cbf027c';
+import {spiel} from './spiel.js?v=8cbf027c';
+import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=8cbf027c';
+import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=8cbf027c';
+import {setImages,pic} from './bild.js?v=8cbf027c';
+import {penHtml,bindPen} from './pen.js?v=8cbf027c';
+import {texte} from './texte.js?v=8cbf027c';
+import {FELDER} from './felder.js?v=8cbf027c';
+import {einstufung} from './einstufung.js?v=8cbf027c';
+import {grammatik} from './grammatik.js?v=8cbf027c';
+import {fehler} from './fehler.js?v=8cbf027c';
+import {jubel,nej,da} from './wichtel.js?v=8cbf027c';
+import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=8cbf027c';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=$('#main'),nav=$('#nav');
-const KEY='svenska-v1',VERSION='3.11',BUILD=new URL(import.meta.url).searchParams.get('v');
+const KEY='svenska-v1',VERSION='3.13',BUILD=new URL(import.meta.url).searchParams.get('v');
 const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false,voice:false,dikt:false,azKey:'',azRegion:'westeurope',tomte:'ton',kurz:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},gr:{},fh:{},tk:{},ue:{},test:{}};
 let FH,HT={},S=load(),W=[],BY={},D,A,LINE={},T,GR,E,UE,U;
 
@@ -44,10 +45,12 @@ const spoken=k=>{if(k[0]==='m')return k.slice(2);const w=BY[k.slice(2)];return w
 const clip=async k=>{const a=find(k),b=await pack(a[0]);return new Blob([b.slice(a[1],a[1]+a[2])],{type:'audio/mpeg'})};
 // Abbrechen nur, wenn wirklich etwas läuft: Sonst verschluckt das iPad den nächsten Satz.
 function stop(){++playNo;player.pause();const s=window.speechSynthesis;if(s&&(s.speaking||s.pending))s.cancel()}
+// Die Aufnahmen der Sätze sind etwas langsam gesprochen. Ganze Sätze laufen darum schneller, Tonhöhe bleibt. Einzelne Wörter bleiben deutlich.
+const tempo=k=>k[0]==='s'||/^[md]:.*[.!?]$/.test(k)?1.15:1;player.preservesPitch=player.webkitPreservesPitch=true;
 async function play(k,quiet){
   if(!k)return;if(k.startsWith('de:'))return void speak(k.slice(3),'de');const a=find(k);if(!a){const t=spoken(k),l=t&&aufn(t);if(l)return reihe(l,quiet);if(t&&!await speak(t)){const e=ERSATZ[k];if(e&&find(e))return play(e,quiet);stumm(quiet)}return}
   stop();sitzung();const no=playNo;
-  try{const b=await clip(k);if(no!==playNo)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);player.src=url;await player.play();
+  try{const b=await clip(k);if(no!==playNo)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);player.src=url;player.defaultPlaybackRate=player.playbackRate=tempo(k);await player.play();
   }catch(e){if(!quiet&&e?.name!=='AbortError')toast('Die Aufnahme konnte nicht abgespielt werden.')}
 }
 /* Stimme des Geräts: nur für freie KI-Antworten, freie Sätze, deutsche Erklärungen und eigene Wörter. Alles andere sind Aufnahmen. */
@@ -73,7 +76,7 @@ let utt;const satz=(t,l,vo,rate,frist)=>new Promise(r=>{
 // Bleibt die Stimme hängen, wird sie zurückgesetzt und der Satz noch einmal versucht, diesmal ohne bestimmte Stimme.
 async function speak(t,lang='sv'){
   const ss=window.speechSynthesis;if(!ss||!t)return false;findVoice();
-  const sv=lang==='sv',l=sv?'sv-SE':'de-DE',rate=sv?.9:1,vs=ss.getVoices(),da=sv?svVoice:vs.find(v=>/^de/i.test(v.lang)),vo=TON.ohne?null:da;
+  const sv=lang==='sv',l=sv?'sv-SE':'de-DE',rate=1,vs=ss.getVoices(),da=sv?svVoice:vs.find(v=>/^de/i.test(v.lang)),vo=TON.ohne?null:da;
   if(!da&&!IOS&&vs.length)return false; // Stimmen geladen, aber keine passende
   const no=++playNo,frist=TON.last==='stumm'?1300:2500;player.pause();sitzung();
   // Abbrechen nur, wenn etwas läuft, und danach kurz warten, sonst verschluckt das iPad den nächsten Satz
@@ -424,7 +427,7 @@ function answer(v){
 }
 async function aiAnswer(v){
   const T=talk;T.busy=true;T.hist.push({role:'user',text:v});drawTalk();
-  let r;try{const m=await import('./ai.js?v=6524cb7a');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
+  let r;try{const m=await import('./ai.js?v=8cbf027c');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}
   if(talk!==T)return;T.busy=false;if(!r.error&&r.corrected)T.log.findLast(m=>m.w==='me').corr=r.corrected;
   if(r.error){T.hist.pop();T.log.pop();T.n--;T.log.push({w:'fix',html:esc(r.error)+' <button class="tr" id="plain" style="color:var(--lake);font-weight:600;min-height:44px">Ohne KI weiterreden</button>'});if(T.voice)Object.assign(V,{pr:null,text:v,st:V.dict?'idle':'check',msg:''});drawTalk(false);if($('#a'))$('#a').value=v;$$('#plain').forEach(b=>b.onclick=()=>plain());return}
@@ -439,7 +442,7 @@ async function aiAnswer(v){
 // Prüft einen geschriebenen Satz mit KI. Ohne KI oder ohne Kontingent kommt null zurück.
 async function judge({model:target,...o}){
   if(!aiOn()||!aiLeft()||!navigator.onLine)return null;
-  let r;try{const m=await import('./ai.js?v=6524cb7a');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
+  let r;try{const m=await import('./ai.js?v=8cbf027c');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}return r}
 function plain(){const T=talk;T.ai=false;T.phase='topic';T.i=0;T.tries=0;bot(T.d.turns[0].r);drawTalk()}
 
@@ -501,7 +504,7 @@ function vDraw(){
 }
 
 /* Aussprache mit Azure Speech, freiwillig */
-const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=6524cb7a'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
+const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=8cbf027c'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
 let actx=null;const audio=()=>{if(!actx||actx.state==='closed'){const C=window.AudioContext||window.webkitAudioContext;try{actx=new C({sampleRate:16000})}catch{actx=new C()}}if(actx.state!=='running')actx.resume().catch(()=>{});return actx};
 const weak=p=>p?p.words.filter(w=>w.s<70).sort((a,b)=>a.s-b.s).slice(0,2):[];
 const prHtml=(m,i,T)=>`<div class="pr"><b>Aussprache: ${m.pr.score} von 100</b><div class="chips">${m.pr.words.map(w=>`<button lang="sv" class="chip ${w.s>=80?'hi':w.s>=60?'':'lo'}" data-pw="${esc(w.w)}" aria-label="${esc(w.w)}, ${w.s} von 100, anhören">${esc(w.w)} <small>${w.s}</small></button>`).join('')}</div>${T.over||!T.voice||!azOn()?'':`<button class="tr" data-pp="${i}">${m.corr&&norm(m.corr)!==norm(m.sv)?'Verbesserten Satz':'Satz'} nachsprechen</button>`}</div>`;
@@ -637,29 +640,30 @@ document.addEventListener('click',e=>{const p=e.target.closest('[data-play]');if
 /* ---------- Mehr ---------- */
 const MODELS=[['claude-opus-5-6','Claude Opus 5.6, gründlichste Korrektur','etwa 1 bis 2 Cent'],['claude-sonnet-5-6','Claude Sonnet 5.6, Mittelweg','etwa 0,5 bis 1 Cent'],['claude-haiku-5-5','Claude Haiku 5.5, sehr günstig','weit unter 0,1 Cent']];
 function more(){
-  drawNav('mehr');const s=S.set,wk=[...Array(7)].map((_,i)=>{const t=Date.now()-(6-i)*DAY,d=S.days[dayKey(t)];return`<div><i class="${d?.full?'full':d&&(d.n||d.r||d.sent||d.talk)?'part':''}">${d?.full?'✓':''}</i>${new Date(t-4*36e5).toLocaleDateString('de-DE',{weekday:'short'})}</div>`}).join('');
+  drawNav('mehr');const s=S.set,auf=s.auf||{},wk=[...Array(7)].map((_,i)=>{const t=Date.now()-(6-i)*DAY,d=S.days[dayKey(t)];return`<div><i class="${d?.full?'full':d&&(d.n||d.r||d.sent||d.talk)?'part':''}">${d?.full?'✓':''}</i>${new Date(t-4*36e5).toLocaleDateString('de-DE',{weekday:'short'})}</div>`}).join('');
   const home=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
   main.innerHTML=`<div class="wrap"><h1>Fortschritt und Einstellungen</h1>
   <section class="sec"><div class="week">${wk}</div><div class="nums"><div><b>${streak()}</b>Tage in Folge</div><div><b>${known().length}</b>Wörter gelernt</div><div><b>${waiting().length}</b>in Arbeit</div><div><b>${Object.values(S.days).reduce((a,d)=>a+(d.talk||0),0)}</b>Gespräche</div></div></section>
   ${home?'':`<section class="sec"><p class="note"><b>Auf den Home-Bildschirm legen:</b> In Safari auf Teilen tippen und „Zum Home-Bildschirm“ wählen. Dann läuft die App im Vollbild und ohne Internet, und iPadOS löscht deinen Fortschritt nicht nach einigen Tagen Pause. Beginne am besten erst dort mit dem Lernen, denn Safari und die App auf dem Home-Bildschirm speichern getrennt.</p></section>`}
-  <section class="sec"><h2>Lernen</h2><div class="set"><label><span class="t">Umfang pro Tag<small>Auf der Seite Heute kannst du jeden Tag wechseln</small></span><select id="s-kz"><option value="">Ganzer Tag</option><option value="1" ${s.kurz?'selected':''}>Kurzer Tag, etwa 10 Minuten</option></select></label><label><span class="t">Neue Wörter pro Tag</span><select id="s-n">${[4,6,8,10,15,20].map(n=>`<option ${n===s.perDay?'selected':''}>${n}</option>`).join('')}</select></label>
+  <details class="cl ab" data-ab="lernen" ${auf.lernen?'open':''}><summary><span>Lernen</span><small>${s.perDay} neue Wörter am Tag</small></summary><div class="abi"><div class="set"><label><span class="t">Umfang pro Tag<small>Auf der Seite Heute kannst du jeden Tag wechseln</small></span><select id="s-kz"><option value="">Ganzer Tag</option><option value="1" ${s.kurz?'selected':''}>Kurzer Tag, etwa 10 Minuten</option></select></label><label><span class="t">Neue Wörter pro Tag</span><select id="s-n">${[4,6,8,10,15,20].map(n=>`<option ${n===s.perDay?'selected':''}>${n}</option>`).join('')}</select></label>
   <label><span class="t">Reihenfolge<small>Normalerweise erst A1, dann A2, dann B1</small></span><select id="s-l"><option value="auto">Von A1 aufwärts</option><option value="A2">Gleich mit A2 beginnen</option><option value="B1">Gleich mit B1 beginnen</option></select></label>
   <label><span class="t">Aussprache automatisch abspielen</span><input type="checkbox" id="s-a" ${s.autoplay?'checked':''}></label>
-  <label><span class="t">Wichtel<small>Er feiert oder schüttelt den Kopf und liest in den Übungen die richtige Lösung vor</small></span><select id="s-t">${[['ton','Mit Jubelklang'],['leise','Ohne Jubelklang'],['aus','Aus']].map(([v,t])=>`<option value="${v}" ${s.tomte===v?'selected':''}>${t}</option>`).join('')}</select></label></div></section>
-  <section class="sec"><h2>Einstufungstest</h2><p class="mut">Finde schnell heraus, was du schon kannst, damit du es nicht noch einmal lernen musst.</p><div class="row"><a class="btn line" href="#test">Wörter testen</a>${S.test.g?`<span class="mut">Grammatik: erledigt am ${new Date(S.test.g).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</span>`:'<a class="btn line" href="#gtest">Grammatik testen</a>'}</div></section>
-  <section class="sec"><h2>Freies Gespräch mit KI</h2><p class="mut">Freiwillig. Ohne KI funktioniert alles andere genauso. Mit einem eigenen API-Schlüssel aus der <a href="https://platform.claude.com/" target="_blank" rel="noopener" style="color:var(--lake)">Claude Console</a> antwortet Pelle frei und korrigiert jeden Satz. Abgerechnet wird über das Guthaben dort.</p>
+  <label><span class="t">Wichtel<small>Er feiert oder schüttelt den Kopf und liest in den Übungen die richtige Lösung vor</small></span><select id="s-t">${[['ton','Mit Jubelklang'],['leise','Ohne Jubelklang'],['aus','Aus']].map(([v,t])=>`<option value="${v}" ${s.tomte===v?'selected':''}>${t}</option>`).join('')}</select></label></div></div></details>
+  <details class="cl ab" data-ab="test" ${auf.test?'open':''}><summary><span>Einstufungstest</span><small>${S.test.w&&S.test.g?'Erledigt':'Finde heraus, was du schon kannst'}</small></summary><div class="abi"><p class="mut">Finde schnell heraus, was du schon kannst, damit du es nicht noch einmal lernen musst.</p><div class="row"><a class="btn line" href="#test">Wörter testen</a>${S.test.g?`<span class="mut">Grammatik: erledigt am ${new Date(S.test.g).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</span>`:'<a class="btn line" href="#gtest">Grammatik testen</a>'}</div></div></details>
+  <details class="cl ab" data-ab="ki" ${auf.ki?'open':''}><summary><span>Freies Gespräch mit KI</span><small>${s.ai&&s.key?'Eingeschaltet':'Aus'}</small></summary><div class="abi"><p class="mut">Freiwillig. Ohne KI funktioniert alles andere genauso. Mit einem eigenen API-Schlüssel aus der <a href="https://platform.claude.com/" target="_blank" rel="noopener" style="color:var(--lake)">Claude Console</a> antwortet Pelle frei und korrigiert jeden Satz. Abgerechnet wird über das Guthaben dort.</p>
   <div class="set"><label><span class="t">KI einschalten</span><input type="checkbox" id="s-ai" ${s.ai?'checked':''}></label><div class="f"><span class="t"><label for="s-key">API-Schlüssel</label><small>Bleibt nur auf diesem Gerät und geht nur an Anthropic. Er ist in keiner Sicherung enthalten.</small></span><input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(s.key)}"></div>
   <label><span class="t">Modell<small id="cost"></small></span><select id="s-m">${MODELS.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('')}</select></label>
-  <label><span class="t">Höchstens so viele KI-Nachrichten am Tag<small>Gilt für Gespräche und geschriebene Sätze zusammen. Heute benutzt: ${S.aiUse[dayKey()]||0}</small></span><select id="s-x">${[5,10,20,30,50].map(n=>`<option ${n===s.limit?'selected':''}>${n}</option>`).join('')}</select></label></div></section>
-  <section class="sec"><h2>Aussprache prüfen</h2><p class="mut">Freiwillig. Mit einem Schlüssel von Microsoft Azure bewertet Pelle beim Sprechen jedes Wort mit 0 bis 100 Punkten. Die Satzmelodie und die schwedischen Worttöne prüft Azure nicht.</p>
+  <label><span class="t">Höchstens so viele KI-Nachrichten am Tag<small>Gilt für Gespräche und geschriebene Sätze zusammen. Heute benutzt: ${S.aiUse[dayKey()]||0}</small></span><select id="s-x">${[5,10,20,30,50].map(n=>`<option ${n===s.limit?'selected':''}>${n}</option>`).join('')}</select></label></div></div></details>
+  <details class="cl ab" data-ab="azure" ${auf.azure?'open':''}><summary><span>Aussprache prüfen</span><small>${s.azKey?'Eingerichtet':'Nicht eingerichtet'}</small></summary><div class="abi"><p class="mut">Freiwillig. Mit einem Schlüssel von Microsoft Azure bewertet Pelle beim Sprechen jedes Wort mit 0 bis 100 Punkten. Die Satzmelodie und die schwedischen Worttöne prüft Azure nicht.</p>
   <div class="set"><div class="f"><span class="t"><label for="s-az">Azure-Speech-Schlüssel</label><small>Bleibt nur auf diesem Gerät und ist in keiner Sicherung enthalten. Deine Aufnahmen beim Sprechen gehen dann an Microsoft.</small></span><input id="s-az" type="password" autocomplete="off" value="${esc(s.azKey)}"></div>
-  <label><span class="t">Region<small>Dieselbe wie bei deiner Speech-Ressource</small></span><select id="s-rg">${['westeurope','germanywestcentral','swedencentral','northeurope','francecentral','italynorth','norwayeast','switzerlandnorth','switzerlandwest','uksouth'].map(r=>`<option ${r===s.azRegion?'selected':''}>${r}</option>`).join('')}</select></label></div><div class="row" style="margin-top:12px"><button class="btn line" id="s-pb">Verbindung testen</button></div></section>
-  <section class="sec"><h2>Ton prüfen</h2><p class="mut">Wörter, Sätze, Grammatik und vorbereitete Gespräche sind Aufnahmen und brauchen keine Stimme auf dem Gerät. Nur freie Antworten der KI, ihre Verbesserungen, deutsche Erklärungen und deine eigenen Wörter spricht das Gerät selbst.</p><div class="row"><button class="btn line" id="t-1">Aufnahme anhören</button><button class="btn line" id="t-2">Gerätestimme anhören</button></div><p id="t-s" role="status" style="margin-top:12px"></p></section>
-  <section class="sec"><h2>Sicherung</h2><p class="mut">Dein Fortschritt liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung in „Dateien“.</p><div class="row"><button class="btn" id="exp">Sicherung speichern</button><label class="btn line">Sicherung laden<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
-  <details class="cl" ${CL.on?'open':''}><summary>Automatisch in ein privates GitHub-Repository sichern (freiwillig)</summary><p class="mut">Dafür brauchst du ein eigenes <b>privates</b> Repository, nicht das der App, und einen Zugriffsschlüssel (Fine-grained token), der nur für dieses eine Repository gilt und bei „Contents“ lesen und schreiben darf. Der Schlüssel bleibt nur auf diesem Gerät.</p>
+  <label><span class="t">Region<small>Dieselbe wie bei deiner Speech-Ressource</small></span><select id="s-rg">${['westeurope','germanywestcentral','swedencentral','northeurope','francecentral','italynorth','norwayeast','switzerlandnorth','switzerlandwest','uksouth'].map(r=>`<option ${r===s.azRegion?'selected':''}>${r}</option>`).join('')}</select></label></div><div class="row" style="margin-top:12px"><button class="btn line" id="s-pb">Verbindung testen</button></div></div></details>
+  <details class="cl ab" data-ab="ton" ${auf.ton?'open':''}><summary><span>Ton prüfen</span><small>Falls du nichts hörst</small></summary><div class="abi"><p class="mut">Wörter, Sätze, Grammatik und vorbereitete Gespräche sind Aufnahmen und brauchen keine Stimme auf dem Gerät. Nur freie Antworten der KI, ihre Verbesserungen, deutsche Erklärungen und deine eigenen Wörter spricht das Gerät selbst.</p><div class="row"><button class="btn line" id="t-1">Aufnahme anhören</button><button class="btn line" id="t-2">Gerätestimme anhören</button></div><p id="t-s" role="status" style="margin-top:12px"></p></div></details>
+  <details class="cl ab" data-ab="sicher" ${auf.sicher?'open':''}><summary><span>Sicherung</span><small>${cloudOn()?'Automatisch':'Nur auf diesem Gerät'}</small></summary><div class="abi"><p class="mut">Dein Fortschritt liegt nur auf diesem Gerät. Speichere ab und zu eine Sicherung in „Dateien“.</p><div class="row"><button class="btn" id="exp">Sicherung speichern</button><label class="btn line">Sicherung laden<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+  <details class="cl" id="c-d" ${CL.on?'open':''}><summary>Automatisch in ein privates GitHub-Repository sichern (freiwillig)</summary><p class="mut">Dafür brauchst du ein eigenes <b>privates</b> Repository, nicht das der App, und einen Zugriffsschlüssel (Fine-grained token), der nur für dieses eine Repository gilt und bei „Contents“ lesen und schreiben darf. Der Schlüssel bleibt nur auf diesem Gerät.</p>
   <div class="set"><div class="f"><span class="t"><label for="c-r">Repository</label><small>Zum Beispiel name/mein-lernstand</small></span><input id="c-r" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(CL.repo||'')}"></div><div class="f"><span class="t"><label for="c-t">Zugriffsschlüssel</label></span><input id="c-t" type="password" autocomplete="off" placeholder="github_pat_…" value="${esc(CL.token||'')}"></div></div>
-  <p class="mut" id="c-s" role="status">${cloudOn()?CL.last?'Zuletzt gesichert: '+new Date(CL.last).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'Eingerichtet, aber noch nicht gesichert.':''}${CL.err?' '+esc(CL.err):''}</p><div class="row"><button class="btn line" id="c-go">${cloudOn()?'Jetzt sichern':'Einschalten'}</button>${CL.repo?'<button class="btn line" id="c-off">Ausschalten und Schlüssel löschen</button>':''}</div></details></section>
-  <section class="sec"><h2>Über die App</h2><p><b>Version ${VERSION}</b></p><div class="row"><button class="btn line" id="vs">Nach neuer Version suchen</button></div><p class="mut">${W.length} Wörter, ${G.length} Grammatiklektionen, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die schwedischen Aufnahmen stammen von einer Computerstimme (Supertonic 3). In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></section></div>`;
+  <p class="mut" id="c-s" role="status">${cloudOn()?CL.last?'Zuletzt gesichert: '+new Date(CL.last).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'Eingerichtet, aber noch nicht gesichert.':''}${CL.err?' '+esc(CL.err):''}</p><div class="row"><button class="btn line" id="c-go">${cloudOn()?'Jetzt sichern':'Einschalten'}</button>${CL.repo?'<button class="btn line" id="c-off">Ausschalten und Schlüssel löschen</button>':''}</div></details></div></details>
+  <details class="cl ab" data-ab="app" ${auf.app?'open':''}><summary><span>Über die App</span><small>Version ${VERSION}</small></summary><div class="abi"><p><b>Version ${VERSION}</b></p><div class="row"><button class="btn line" id="vs">Nach neuer Version suchen</button></div><p class="mut">${W.length} Wörter, ${G.length} Grammatiklektionen, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die Niveaus A1 bis B1 richten sich nach dem Raster zur Selbstbeurteilung des Gemeinsamen Europäischen Referenzrahmens. Eine amtliche Wortliste gibt es dafür nicht. Die schwedischen Aufnahmen stammen von einer Computerstimme (Supertonic 3). In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></div></details></div>`;
+  $$('[data-ab]').forEach(d=>d.addEventListener('toggle',()=>{(s.auf??={})[d.dataset.ab]=d.open;save()}));
   $('#s-l').value=s.level;$('#s-m').value=s.model;const cost=()=>{$('#cost').textContent='Pro Nachricht grob geschätzt '+MODELS.find(m=>m[0]===$('#s-m').value)[2]};cost();
   const set=(id,k,f)=>$(id).addEventListener('change',e=>{s[k]=f(e.target);save();ses=null;if(k==='model')cost();if(k==='ai'&&s.ai&&!s.key)toast('Trag noch deinen API-Schlüssel ein.')});
   set('#s-n','perDay',e=>+e.value);set('#s-l','level',e=>e.value);set('#s-a','autoplay',e=>e.checked);set('#s-kz','kurz',e=>!!e.value);set('#s-t','tomte',e=>e.value);$('#s-t').addEventListener('change',()=>yay('m:Hej! Jag heter Tomte.','Hej! Jag heter Tomte.'));set('#s-ai','ai',e=>e.checked);set('#s-key','key',e=>e.value.trim());set('#s-m','model',e=>e.value);set('#s-x','limit',e=>+e.value);set('#s-az','azKey',e=>e.value.trim());set('#s-rg','azRegion',e=>e.value);
@@ -670,7 +674,7 @@ function more(){
   $('#t-2').onclick=async()=>{ts('Die Gerätestimme spricht …');const ok=await speak('Hej! Jag heter Pelle och jag pratar svenska.'),l=svVoices(),n=l.length?`Für die App sichtbar: ${l.map(v=>v.name).join(', ')}.`:'Die App sieht keine schwedische Stimme. Safari zeigt nachgeladene Stimmen oft nicht an.';
     ts(ok?`Das Gerät hat gesprochen${svVoice&&!TON.ohne?` (${svVoice.name})`:''}. ${n} Falls du nichts gehört hast: Schalte im Kontrollzentrum den Stummmodus aus (Glocke) und stell lauter, während die Stimme spricht.`:`Das Gerät hat nicht gesprochen. ${n} ${laut()?'Schließ die App ganz und öffne sie neu. Hilft das nicht, starte das Gerät neu.':VOICEHELP}`)};
   $('#c-go').onclick=async()=>{const repo=$('#c-r').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/(\.git)?\/?$/,''),token=$('#c-t').value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token)return toast('Trag Repository und Zugriffsschlüssel ein.');
-    setCloud({repo,token,on:true,err:''});$('#c-go').disabled=true;$('#c-s').textContent='Wird gesichert …';const e=await cloudNow();if(e&&!CL.last)setCloud({on:false});if(location.hash==='#mehr'){more();$('.cl').open=true}toast(e||'Der Lernstand ist gesichert.')};
+    setCloud({repo,token,on:true,err:''});$('#c-go').disabled=true;$('#c-s').textContent='Wird gesichert …';const e=await cloudNow();if(e&&!CL.last)setCloud({on:false});if(location.hash==='#mehr'){more();$('#c-d').open=true}toast(e||'Der Lernstand ist gesichert.')};
   $('#c-off')?.addEventListener('click',()=>{forget();more();toast('Ausgeschaltet. Der Schlüssel ist von diesem Gerät gelöscht.')});
   $('#exp').onclick=async()=>{const o=structuredClone(S);o.set.key=o.set.azKey='';o.set.ai=false;const f=new File([JSON.stringify(o)],`schwedisch-sicherung-${dayKey()}.json`,{type:'application/json'});
     try{if(navigator.canShare?.({files:[f]})&&/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}}catch(e){if(e?.name!=='AbortError')toast('Die Sicherung konnte nicht gespeichert werden.')}};
@@ -706,11 +710,12 @@ function route(){const [h,sub]=(location.hash.slice(1)||'heute').split('/');if(h
   for(const g of [...G,U])Object.assign(HT,g.h);
   GR=grammatik({$,$$,esc,ic,pic,main,norm,formsOf,G,A,BY,play,drawNav,today,save,learned,LV,field,bindKeys,playBtn,check,notes,same,tap:T.tap,mix:T.mix,quiet:T.quiet,judge,fort,yay,nix,err:e=>FH.add(e),pron:pronTask,lvl:cur,hints:p=>(HT[p]||[]).map(h=>h[0]==='='?{id:h,sv:h.slice(1).split('|')[0],de:h.split('|')[1]}:BY[h]).filter(Boolean),can:k=>!!k&&!!(A[k]||laut()||k.startsWith('m:')&&aufn(k.slice(2))),ERSATZ,W:()=>W,S:()=>S});
   FH=fehler({kurz,left:()=>Math.max(1,sentGoal()-sentN()),count:()=>{today().f=(today().f||0)+1;markDay()},$,$$,esc,ic,main,norm,drawNav,save,toast,playBtn,tap:T.tap,GR,dayStart,DAY,azOn,halt:()=>{vStop();stop()},S:()=>S});
-  UE=uebungen({$,$$,esc,ic,pic,main,norm,drawNav,save,LV,GR,FH,BY,U,play,playBtn,yay,nix,learned,field,bindKeys,senses,ERSATZ,tap:T.tap,mix:T.mix,ki:()=>aiOn()&&aiLeft()>0,W:()=>W,S:()=>S});
+  const SP=spiel({$,$$,esc,ic,pic,main,norm,save,BY,U,play,playBtn,yay,nix,learned,senses,full,mix:T.mix,halt:()=>stop(),S:()=>S});
+  UE=uebungen({SP,$,$$,esc,ic,pic,main,norm,drawNav,save,LV,GR,FH,BY,U,play,playBtn,yay,nix,learned,field,bindKeys,senses,ERSATZ,tap:T.tap,mix:T.mix,ki:()=>aiOn()&&aiLeft()>0,W:()=>W,S:()=>S});
   E=einstufung({$,$$,esc,ic,pic,main,norm,dist,G,GR,play,playBtn,drawNav,today,save,toast,LV,FELDER,isNew,full,senses,W:()=>W,S:()=>S,reset:()=>{ses=null}});
   ownIn();addEventListener('hashchange',route);route();if(cloudOn())cloudNow().then(()=>{if(location.hash.slice(1)==='heute'||!location.hash)home()});
   navigator.storage?.persist?.().catch(()=>{});
   // Der Service Worker legt alle Aufnahmen für unterwegs ab. In den Speicher kommen vorab nur Wörter und Beispielsätze.
-  for(const n of[1,2])await pack(n).catch(()=>{});
+  for(const n of[1,2,9])await pack(n).catch(()=>{});
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});hint();
 })();
