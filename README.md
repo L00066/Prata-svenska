@@ -59,6 +59,8 @@ Einen **kurzen Text** übersetzt man erst ganz. Danach wird rot markiert, was fa
 
 Die App passt sich von selbst an den Bildschirm an, im Hoch- und Querformat. Auf schmalen Bildschirmen stehen unten vier Seiten, **Üben**, **Hören**, **Lesen** und **Mehr** liegen im **Menü**. Auf dem iPhone in Safari **Teilen**, **Zum Home-Bildschirm**, auf Android im Browsermenü **App installieren**. Mit einem Konto ist der Lernstand auf beiden Geräten derselbe.
 
+Unter **Mehr**, **Darstellung** wählt man *Hell*, *Dunkel* oder *Wie das Gerät*. Ohne Auswahl ist die App hell. Die Einstellung gilt pro Gerät.
+
 ## Hören und Lesen
 
 Jeden Tag schlägt die App ein anderes Hörstück und einen anderen Text vor. Bearbeitet ist ein Stück, wenn alle Aufgaben gelöst sind oder man es selbst abhakt. Über **Alle**, **Offen** und **Bearbeitet** lässt sich die Liste filtern.

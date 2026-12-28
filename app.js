@@ -1,23 +1,23 @@
-import {uebungen} from './uebungen.js?v=f622f221';
-import {spiel} from './spiel.js?v=f622f221';
-import {netz} from './netz.js?v=f622f221';
-import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=f622f221';
-import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=f622f221';
-import {setImages,pic} from './bild.js?v=f622f221';
-import {penHtml,bindPen} from './pen.js?v=f622f221';
-import {texte} from './texte.js?v=f622f221';
-import {FELDER} from './felder.js?v=f622f221';
-import {einstufung} from './einstufung.js?v=f622f221';
-import {grammatik} from './grammatik.js?v=f622f221';
-import {fehler} from './fehler.js?v=f622f221';
-import {jubel,nej,da} from './wichtel.js?v=f622f221';
-import {kontoOn,abgleich,offen,vergiss,kurzText,kontoHtml,bindKonto,torHtml,bindTor,K as KO} from './konto.js?v=f622f221';
-import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=f622f221';
+import {uebungen} from './uebungen.js?v=71d39385';
+import {spiel} from './spiel.js?v=71d39385';
+import {netz} from './netz.js?v=71d39385';
+import {initLang,check,uses,hasVerb,match,norm,formsOf,dist} from './lang.js?v=71d39385';
+import {rate,preview,fresh,dayKey,dayStart,DAY} from './srs.js?v=71d39385';
+import {setImages,pic} from './bild.js?v=71d39385';
+import {penHtml,bindPen} from './pen.js?v=71d39385';
+import {texte} from './texte.js?v=71d39385';
+import {FELDER} from './felder.js?v=71d39385';
+import {einstufung} from './einstufung.js?v=71d39385';
+import {grammatik} from './grammatik.js?v=71d39385';
+import {fehler} from './fehler.js?v=71d39385';
+import {jubel,nej,da} from './wichtel.js?v=71d39385';
+import {kontoOn,abgleich,offen,vergiss,kurzText,kontoHtml,bindKonto,torHtml,bindTor,K as KO} from './konto.js?v=71d39385';
+import {C as CL,setCloud,forget,cloudOn,sync} from './cloud.js?v=71d39385';
 
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=$('#main'),nav=$('#nav');
-const KEY='svenska-v1',VERSION='3.17',BUILD=new URL(import.meta.url).searchParams.get('v');
+const KEY='svenska-v1',VERSION='3.19',BUILD=new URL(import.meta.url).searchParams.get('v');
 const DEF={v:1,cards:{},days:{},seen:{},set:{perDay:8,level:'auto',autoplay:true,ai:false,key:'',model:'claude-opus-5-6',limit:20,bau:false,voice:false,dikt:false,azKey:'',azRegion:'westeurope',tomte:'ton',kurz:false},aiUse:{},own:{},del:{},kn:{},hoer:{},les:{},gram:{},gr:{},fh:{},tk:{},ue:{},test:{}};
 let FH,HT={},S=load(),W=[],BY={},D,A,LINE={},T,GR,E,UE,U;
 
@@ -443,7 +443,7 @@ function answer(v){
 }
 async function aiAnswer(v){
   const T=talk;T.busy=true;T.hist.push({role:'user',text:v});drawTalk();
-  let r;try{const m=await import('./ai.js?v=f622f221');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
+  let r;try{const m=await import('./ai.js?v=71d39385');r=await m.ask({key:S.set.key,model:S.set.model,history:T.hist,ctx:{level:cur(),topic:T.d.t+'. '+T.d.d.replace(/[.!?]$/,''),words:T.words.map(i=>BY[i].sv),spoken:T.voice,goals:T.ziel}})}catch{r={error:'Die KI-Funktion konnte nicht geladen werden.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}
   if(talk!==T)return;T.busy=false;if(!r.error&&r.corrected)T.log.findLast(m=>m.w==='me').corr=r.corrected;
   if(r.error){T.hist.pop();T.log.pop();T.n--;T.log.push({w:'fix',html:esc(r.error)+' <button class="tr" id="plain" style="color:var(--lake);font-weight:600;min-height:44px">Ohne KI weiterreden</button>'});if(T.voice)Object.assign(V,{pr:null,text:v,st:V.dict?'idle':'check',msg:''});drawTalk(false);if($('#a'))$('#a').value=v;$$('#plain').forEach(b=>b.onclick=()=>plain());return}
@@ -458,7 +458,7 @@ async function aiAnswer(v){
 // Prüft einen geschriebenen Satz mit KI. Ohne KI oder ohne Kontingent kommt null zurück.
 async function judge({model:target,...o}){
   if(!aiOn()||!aiLeft()||!navigator.onLine)return null;
-  let r;try{const m=await import('./ai.js?v=f622f221');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
+  let r;try{const m=await import('./ai.js?v=71d39385');r=await m.grade({key:S.set.key,model:S.set.model,target,...o})}catch{return{error:'Die KI-Prüfung war gerade nicht erreichbar.'}}
   if(!r.error||r.usage){S.aiUse={[dayKey()]:(S.aiUse[dayKey()]||0)+1};save()}return r}
 function plain(){const T=talk;T.ai=false;T.phase='topic';T.i=0;T.tries=0;bot(T.d.turns[0].r);drawTalk()}
 
@@ -520,7 +520,7 @@ function vDraw(){
 }
 
 /* Aussprache mit Azure Speech, freiwillig */
-const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=f622f221'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
+const azOn=()=>!!S.set.azKey&&!V.bad,azLib=()=>import('./aussprache.js?v=71d39385'),azKey=()=>({key:S.set.azKey,region:S.set.azRegion});
 let actx=null;const audio=()=>{if(!actx||actx.state==='closed'){const C=window.AudioContext||window.webkitAudioContext;try{actx=new C({sampleRate:16000})}catch{actx=new C()}}if(actx.state!=='running')actx.resume().catch(()=>{});return actx};
 const weak=p=>p?p.words.filter(w=>w.s<70).sort((a,b)=>a.s-b.s).slice(0,2):[];
 const prHtml=(m,i,T)=>`<div class="pr"><b>Aussprache: ${m.pr.score} von 100</b><div class="chips">${m.pr.words.map(w=>`<button lang="sv" class="chip ${w.s>=80?'hi':w.s>=60?'':'lo'}" data-pw="${esc(w.w)}" aria-label="${esc(w.w)}, ${w.s} von 100, anhören">${esc(w.w)} <small>${w.s}</small></button>`).join('')}</div>${T.over||!T.voice||!azOn()?'':`<button class="tr" data-pp="${i}">${m.corr&&norm(m.corr)!==norm(m.sv)?'Verbesserten Satz':'Satz'} nachsprechen</button>`}</div>`;
@@ -655,6 +655,7 @@ document.addEventListener('click',e=>{const p=e.target.closest('[data-play]');if
 
 /* ---------- Mehr ---------- */
 const MODELS=[['claude-opus-5-6','Claude Opus 5.6, gründlichste Korrektur','etwa 1 bis 2 Cent'],['claude-sonnet-5-6','Claude Sonnet 5.6, Mittelweg','etwa 0,5 bis 1 Cent'],['claude-haiku-5-5','Claude Haiku 5.5, sehr günstig','weit unter 0,1 Cent']];
+const LAY=[['hell','Hell'],['dunkel','Dunkel'],['auto','Wie das Gerät']]; // LAYOUT steht in index.html
 function more(){
   drawNav('mehr');const s=S.set,auf=s.auf||{},wk=[...Array(7)].map((_,i)=>{const t=Date.now()-(6-i)*DAY,d=S.days[dayKey(t)];return`<div><i class="${d?.full?'full':d&&(d.n||d.r||d.sent||d.talk)?'part':''}">${d?.full?'✓':''}</i>${new Date(t-4*36e5).toLocaleDateString('de-DE',{weekday:'short'})}</div>`}).join('');
   const home=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
@@ -662,6 +663,7 @@ function more(){
   <section class="sec"><div class="week">${wk}</div><div class="nums"><div><b>${streak()}</b>Tage in Folge</div><div><b>${known().length}</b>Wörter gelernt</div><div><b>${waiting().length}</b>in Arbeit</div><div><b>${Object.values(S.days).reduce((a,d)=>a+(d.talk||0),0)}</b>Gespräche</div></div></section>
   ${home?'':`<section class="sec"><p class="note"><b>Auf den Home-Bildschirm legen:</b> ${HOME} Dann läuft die App im Vollbild und ohne Internet${IOS?`, und das ${GER} löscht deinen Fortschritt nicht nach einigen Tagen Pause. Beginne am besten erst dort mit dem Lernen, denn Safari und die App auf dem Home-Bildschirm speichern getrennt`:''}.</p></section>`}
   <details class="cl ab" data-ab="konto" ${auf.konto?'open':''}><summary><span>Konto</span><small>${kurzText()}</small></summary><div class="abi">${kontoHtml(esc)}</div></details>
+  <details class="cl ab" data-ab="layout" ${auf.layout?'open':''}><summary><span>Darstellung</span><small id="lay-n">${LAY.find(l=>l[0]===LAYOUT.get())?.[1]||'Hell'}</small></summary><div class="abi"><div class="lay" role="group" aria-label="Darstellung">${LAY.map(([k,n])=>`<button data-lay="${k}" aria-pressed="${k===LAYOUT.get()}"><i aria-hidden="true"></i>${n}</button>`).join('')}</div><p class="mut">Gilt nur für dieses Gerät. „Wie das Gerät“ wechselt mit, wenn dein Handy oder iPad auf dunkel umschaltet.</p></div></details>
   <details class="cl ab" data-ab="lernen" ${auf.lernen?'open':''}><summary><span>Lernen</span><small>${s.perDay} neue Wörter am Tag</small></summary><div class="abi"><div class="set"><label><span class="t">Umfang pro Tag<small>Auf der Seite Heute kannst du jeden Tag wechseln</small></span><select id="s-kz"><option value="">Ganzer Tag</option><option value="1" ${s.kurz?'selected':''}>Kurzer Tag, etwa 10 Minuten</option></select></label><label><span class="t">Neue Wörter pro Tag</span><select id="s-n">${[4,6,8,10,15,20].map(n=>`<option ${n===s.perDay?'selected':''}>${n}</option>`).join('')}</select></label>
   <label><span class="t">Reihenfolge<small>Normalerweise erst A1, dann A2, dann B1</small></span><select id="s-l"><option value="auto">Von A1 aufwärts</option><option value="A2">Gleich mit A2 beginnen</option><option value="B1">Gleich mit B1 beginnen</option></select></label>
   <label><span class="t">Aussprache automatisch abspielen</span><input type="checkbox" id="s-a" ${s.autoplay?'checked':''}></label>
@@ -682,6 +684,7 @@ function more(){
   <details class="cl ab" data-ab="app" ${auf.app?'open':''}><summary><span>Über die App</span><small>Version ${VERSION}</small></summary><div class="abi"><p><b>Version ${VERSION}</b></p><div class="row"><button class="btn line" id="vs">Nach neuer Version suchen</button></div><p class="mut">${W.length} Wörter, ${G.length} Grammatiklektionen, ${D.list.length} Gesprächsthemen, ${C.hoer.length} Hörstücke und ${C.les.length} Lesetexte. Die Niveaus A1 bis B1 richten sich nach dem Raster zur Selbstbeurteilung des Gemeinsamen Europäischen Referenzrahmens. Eine amtliche Wortliste gibt es dafür nicht. Die schwedischen Aufnahmen stammen von einer Computerstimme (Supertonic 3). In der Lautschrift steht ² für den zweiten Wortton (Akzent 2), ˈ für die betonte Silbe mit Akzent 1 und ː für einen langen Laut. Pelles Prüfung ohne KI findet typische Anfängerfehler, aber nicht jeden Fehler. Bilder: Fluent Emoji von Microsoft (MIT-Lizenz) und eigene Zeichnungen.</p></div></details></div>`;
   $$('[data-ab]').forEach(d=>d.addEventListener('toggle',()=>{(s.auf??={})[d.dataset.ab]=d.open;save()}));
   bindKonto({$,$$,toast,sync:kontoNow,raus:()=>location.reload(),zeichne:()=>{if(location.hash!=='#mehr')return;const y=scrollY;more();scrollTo(0,y)}});
+  $$('[data-lay]').forEach(b=>b.onclick=()=>{LAYOUT.set(b.dataset.lay);$$('[data-lay]').forEach(c=>c.setAttribute('aria-pressed',c===b));$('#lay-n').textContent=b.textContent});
   $('#s-l').value=s.level;$('#s-m').value=s.model;const cost=()=>{$('#cost').textContent='Pro Nachricht grob geschätzt '+MODELS.find(m=>m[0]===$('#s-m').value)[2]};cost();
   const set=(id,k,f)=>$(id).addEventListener('change',e=>{s[k]=f(e.target);save();ses=null;if(k==='model')cost();if(k==='ai'&&s.ai&&!s.key)toast('Trag noch deinen API-Schlüssel ein.')});
   set('#s-n','perDay',e=>+e.value);set('#s-l','level',e=>e.value);set('#s-a','autoplay',e=>e.checked);set('#s-kz','kurz',e=>!!e.value);set('#s-t','tomte',e=>e.value);$('#s-t').addEventListener('change',()=>yay('m:Hej! Jag heter Tomte.','Hej! Jag heter Tomte.'));set('#s-ai','ai',e=>e.checked);set('#s-key','key',e=>e.value.trim());set('#s-m','model',e=>e.value);set('#s-x','limit',e=>+e.value);set('#s-az','azKey',e=>e.value.trim());set('#s-rg','azRegion',e=>e.value);

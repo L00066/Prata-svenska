@@ -13,13 +13,17 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="app.css?v=f622f221">
+<script>
+// Darstellung: hell (Vorgabe), dunkel oder auto (wie das Gerät). Läuft vor dem Zeichnen, damit nichts aufblitzt.
+(()=>{const m=matchMedia('(prefers-color-scheme:dark)'),K='svenska-layout',L=window.LAYOUT={get(){try{return localStorage.getItem(K)||'hell'}catch{return'hell'}},set(v){try{localStorage.setItem(K,v)}catch{}L.zeig(v)},zeig(v=L.get()){document.documentElement.classList.toggle('dunkel',v==='dunkel'||v==='auto'&&m.matches)}};L.zeig();m.addEventListener?.('change',()=>L.zeig())})();
+</script>
+<link rel="stylesheet" href="app.css?v=71d39385">
 </head>
 <body>
 <nav id="nav" aria-label="Bereiche"></nav>
 <main id="main" tabindex="-1"><p class="load">Einen Moment, die Wörter werden geladen …</p></main>
 <aside id="sheet" aria-label="Wörterbuch" hidden></aside>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=f622f221"></script>
+<script type="module" src="app.js?v=71d39385"></script>
 </body>
 </html>
