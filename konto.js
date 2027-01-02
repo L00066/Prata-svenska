@@ -2,7 +2,7 @@
 // Neue Konten legt nur der Betreiber in der Firebase-Konsole an, die App selbst bietet kein Registrieren an.
 // Die Kennungen unten sind öffentlich und kein Geheimnis. Den Schutz übernehmen die Zugriffsregeln: Jeder kommt nur an seinen eigenen Stand.
 // Passwörter speichert die App nie. Zugangsdaten und API-Schlüssel gehören nicht zum gesicherten Lernstand.
-import {mergeState} from './cloud.js?v=71d39385';
+import {mergeState} from './cloud.js?v=75f0a14f';
 const FB={key:'AIzaSyAHclpW07FCQ3vSMNy65UmDbRIw3PXndjo',projekt:'prata-svenska-79f28'};
 const AUTH='https://identitytoolkit.googleapis.com/v1/accounts:',TOKEN='https://securetoken.googleapis.com/v1/token',NAME=`projects/${FB.projekt}/databases/(default)/documents`,DB='https://firestore.googleapis.com/v1/'+NAME;
 const KEY='svenska-konto',VON='svenska-konto-von',STUECK=240000;

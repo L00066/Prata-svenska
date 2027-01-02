@@ -61,6 +61,10 @@ Die App passt sich von selbst an den Bildschirm an, im Hoch- und Querformat. Auf
 
 Unter **Mehr**, **Darstellung** wählt man *Hell*, *Dunkel* oder *Wie das Gerät*. Ohne Auswahl ist die App hell. Die Einstellung gilt pro Gerät.
 
+## Redewendung des Tages
+
+Beim ersten Öffnen an jedem Tag erscheint eine von 172 schwedischen Redewendungen, groß auf Schwedisch, darunter auf Deutsch. Mit dem Stern kommt sie in die eigene Sammlung. Die Sammlung liegt unter **Wörter**, **Redewendungen** und ist auch über die Karte auf **Heute** erreichbar. Sie gehört zum Lernstand und wird im Konto gesichert. Die Texte stehen in `uebungen.json` unter `r`.
+
 ## Hören und Lesen
 
 Jeden Tag schlägt die App ein anderes Hörstück und einen anderen Text vor. Bearbeitet ist ein Stück, wenn alle Aufgaben gelöst sind oder man es selbst abhakt. Über **Alle**, **Offen** und **Bearbeitet** lässt sich die Liste filtern.
@@ -140,6 +144,7 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `texte.js` | Hören und Lesen |
 | `grammatik.js`, `grammatik.json` | Tägliche Grammatiklektion |
 | `netz.js` | Übung Wortnetz |
+| `rede.js` | Redewendung des Tages und Sammlung |
 | `fehler.js` | Fehlerheft |
 | `wichtel.js` | Tomte bei richtigen Antworten: tanzt, macht Purzelbäume oder fährt Auto und Fahrrad, bei Fehlern schüttelt er den Kopf, unter **Mehr** abschaltbar |
 | `felder.js` | Themenfelder der Wörteransicht |
@@ -153,7 +158,7 @@ In der App steht sie unter **Mehr** ganz unten. Dort lässt sich auch nach einer
 | `ai.js` | Zusatzfunktion mit dem Anthropic SDK, wird nur bei eingeschalteter KI ausgeführt |
 | `aussprache.js`, `speech-sdk.js` | Zusatzfunktion Aussprache mit dem Speech SDK von Microsoft, nur mit eigenem Schlüssel |
 | `words.json`, `dialogs.json`, `content.json` | Wortschatz, Gespräche, Hörstücke und Lesetexte |
-| `audio-1.bin` bis `audio-11.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
+| `audio-1.bin` bis `audio-12.bin`, `audio.json` | Aufnahmen (aneinandergehängte MP3) und ihr Verzeichnis |
 | `sw.js`, `manifest.json`, `icon-*.png` | Offline-Betrieb und Home-Bildschirm |
 
 ## Quellen
